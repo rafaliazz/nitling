@@ -1,0 +1,73 @@
+@property --side-width {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --branches-height {
+  syntax: "*";
+  inherits: false;
+}
+
+@property --tree-width {
+  syntax: "*";
+  inherits: false;
+}
+
+.pane-edge {
+  position: relative;
+  z-index: 4;
+  align-self: stretch;
+  justify-self: end;
+  width: 8px;
+  margin-right: -6px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.pane-edge.branches-height {
+  align-self: end;
+  justify-self: stretch;
+  width: auto;
+  height: 8px;
+  margin: 0 0 -4px;
+  cursor: row-resize;
+}
+
+.pane-edge.side-width {
+  position: sticky;
+  top: 0;
+  grid-area: 1 / 1;
+  height: 100vh;
+}
+
+.pane-edge.branches-height,
+.pane-edge.tree-width {
+  grid-area: 2 / 1;
+}
+
+.pane-edge::after {
+  content: "";
+  position: absolute;
+  inset: 0 4px 0 1px;
+  background: var(--blue);
+  opacity: 0;
+}
+
+.pane-edge.branches-height::after {
+  inset: 3px 0 2px;
+}
+
+.pane-edge:hover::after {
+  opacity: 0.6;
+  transition: opacity 0.15s 0.3s;
+}
+
+.pane-edge:focus-visible {
+  outline: none;
+}
+
+.pane-edge:focus-visible::after,
+.pane-edge:active::after {
+  opacity: 1;
+  transition: none;
+}

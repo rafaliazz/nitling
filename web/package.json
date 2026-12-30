@@ -1,0 +1,35 @@
+{
+  "name": "nitling-web",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "tsc && vite build",
+    "check": "tsc",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "e2e": "node --test --test-force-exit --test-concurrency=1 e2e/typing.mjs e2e/hostile.mjs e2e/listeners.mjs e2e/panes.mjs e2e/threads.mjs e2e/review.mjs e2e/definitions.mjs e2e/markdown.mjs e2e/sideBySide.mjs e2e/dragging.mjs e2e/pictures.mjs e2e/settings.mjs e2e/uncommitted.mjs e2e/copying.mjs"
+  },
+  "dependencies": {
+    "@pierre/diffs": "1.7.3",
+    "markdown-it": "15.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "playwright-core": "1.66.1",
+    "tm-grammars": "1.34.0",
+    "tm-themes": "1.12.13",
+    "tree-sitter-javascript": "0.25.0",
+    "tree-sitter-python": "0.25.0",
+    "tree-sitter-rust": "0.24.0",
+    "tree-sitter-typescript": "0.23.2",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vscode-oniguruma": "1.7.0",
+    "web-tree-sitter": "0.27.3"
+  }
+}

@@ -1,0 +1,39 @@
+.picture {
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.picture[width][height] {
+  height: auto;
+}
+
+.pictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+  padding: 16px;
+}
+
+.pictures > p {
+  color: var(--muted);
+}
+
+.pictures figure {
+  min-width: 0;
+  margin: 0;
+}
+
+.pictures figcaption {
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.pictures .picture {
+  border-radius: 4px;
+  outline: 1px solid var(--border);
+  background: repeating-conic-gradient(light-dark(#f0f1f3, #55595f) 0 25%, light-dark(#ffffff, #6b7077) 0 50%) 0 / 16px 16px;
+}
+
+.code-view > .pictures {
+  background: none;
+}

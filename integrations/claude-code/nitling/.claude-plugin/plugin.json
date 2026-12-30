@@ -1,0 +1,7 @@
+{
+  "name": "nitling",
+  "version": "0.1.0",
+  "description": "Review your agent's branches on a local page. Your comments go straight back to the agent.",
+  "author": { "name": "Nitling" },
+  "license": "MIT"
+}

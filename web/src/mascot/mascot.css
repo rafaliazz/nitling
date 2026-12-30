@@ -1,0 +1,159 @@
+.mascot {
+  --edge: light-dark(#38434d, #b9c1c8);
+  --red: light-dark(#ee8078, #ec7f78);
+  --green: light-dark(#4dbd8b, #4fbf8d);
+  width: 44px;
+  height: 44px;
+  stroke-width: 2.5;
+  transform-origin: 50% 90%;
+}
+
+.mascot.asleep {
+  --red: light-dark(#e3c5c2, #7d5c5a);
+  --green: light-dark(#b4cfc3, #4f7565);
+}
+
+.mascot path,
+.mascot circle {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mascot .red,
+.mascot .green {
+  stroke: var(--edge);
+  stroke-width: 2.6;
+}
+
+.mascot .red {
+  fill: var(--red);
+}
+
+.mascot .green {
+  fill: var(--green);
+}
+
+.mascot .face {
+  stroke: #17241f;
+}
+
+.mascot .dot {
+  fill: #17241f;
+}
+
+.mascot .lens {
+  fill: #f4faf7;
+  stroke: #17241f;
+  stroke-width: 1.8;
+}
+
+.mascot .eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mascot.awake .eyes {
+    animation: blink 7s 3;
+  }
+
+  .mascot.moves.reading .pupils {
+    animation: read 1.6s ease-in-out 3;
+  }
+
+  .mascot.moves.waiting {
+    animation: hop 0.6s ease-out;
+  }
+
+  .mascot.moves.happy {
+    animation: wiggle 0.8s ease-in-out;
+  }
+}
+
+@keyframes blink {
+  0%,
+  95%,
+  100% {
+    transform: none;
+  }
+
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes read {
+  0% {
+    transform: translateX(-3px);
+  }
+
+  80% {
+    transform: none;
+  }
+}
+
+@keyframes hop {
+  15% {
+    transform: scale(1.08, 0.88);
+  }
+
+  45% {
+    transform: translateY(-9px) scale(0.97, 1.04);
+  }
+
+  80% {
+    transform: scale(1.05, 0.94);
+  }
+}
+
+@keyframes wiggle {
+  20%,
+  60% {
+    transform: rotate(-9deg) scale(1.06);
+  }
+
+  40%,
+  80% {
+    transform: rotate(9deg) scale(1.06);
+  }
+}
+
+.empty-state {
+  width: min(460px, calc(100% - 32px));
+  margin: 12vh auto 0;
+  text-align: center;
+}
+
+.empty-mascot {
+  height: 68px;
+}
+
+.empty-mascot .mascot {
+  width: 72px;
+  height: 72px;
+}
+
+.empty-card {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.empty-card p {
+  text-wrap: balance;
+}
+
+.empty-card strong {
+  font-size: 16px;
+}
+
+.empty-card code {
+  font-family: var(--mono);
+  font-size: 13px;
+}

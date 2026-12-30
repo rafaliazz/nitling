@@ -1,0 +1,259 @@
+.side {
+  grid-area: 1 / 1;
+  anchor-name: --side;
+  position: sticky;
+  top: 0;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: auto var(--branches-height, minmax(0, max-content)) minmax(0, max-content) 1fr;
+  height: 100vh;
+  border-right: 1px solid var(--border);
+}
+
+.side h2 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 8px 8px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--page);
+}
+
+.side-state {
+  box-sizing: border-box;
+  height: 90px;
+  padding: 9px 12px 0 16px;
+}
+
+.branch-state {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.branch-state .mascot {
+  margin-top: 9px;
+}
+
+.branch-state p {
+  font-size: 12.5px;
+  line-height: 17px;
+}
+
+.branch-list {
+  grid-area: 2 / 1;
+  padding: 0 8px 8px;
+  border-top: 1px solid var(--border);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.branch-list h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.branch-list h2 span {
+  font-weight: 400;
+}
+
+.many-repos {
+  padding-block: 0 18px;
+}
+
+.many-repos .repo {
+  margin-top: 8px;
+  padding: 0 4px 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.many-repos h2 {
+  top: -4px;
+  border-radius: 6px 6px 0 0;
+}
+
+.many-repos .repo + .repo {
+  margin-top: 18px;
+}
+
+.branch-list a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 8px;
+  scroll-margin: 32px 0 56px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.branch-list a:hover,
+.branch-list a[aria-current] {
+  background: var(--raised);
+}
+
+.branch-list a[aria-current] {
+  box-shadow: inset 3px 0 var(--blue);
+}
+
+.branch-title,
+.branch-place {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.branch-title {
+  font-weight: 600;
+}
+
+.branch-place {
+  flex: 1;
+  font-family: var(--mono);
+}
+
+.branch-marks {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.branch-line {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+  font-size: 11.5px;
+  line-height: 18px;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.listening {
+  display: flex;
+}
+
+.unsent {
+  padding: 0 7px;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 18px;
+  color: #ffffff;
+  background: var(--blue);
+}
+
+.for-you {
+  padding: 0 7px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+  color: var(--warm-text);
+  background: var(--warm-tint);
+}
+
+.stack a {
+  position: relative;
+  margin-left: 16px;
+}
+
+.stack a::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  left: -13px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.stack a + a::after {
+  content: "";
+  position: absolute;
+  bottom: calc(100% - 12px);
+  left: -9px;
+  width: 1px;
+  height: calc(100% - 9px);
+  background: var(--muted);
+}
+
+.side-files {
+  grid-row: 3;
+  box-sizing: border-box;
+  display: flex;
+  border-top: 1px solid var(--border);
+}
+
+.changed-files {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px 8px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.changed-files button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0 8px;
+  width: 100%;
+  padding: 3px 8px;
+  border: 0;
+  text-align: left;
+  background: none;
+}
+
+.changed-files button:hover,
+.changed-files button[aria-current] {
+  background: var(--raised);
+}
+
+.changed-files button[aria-current] {
+  box-shadow: inset 3px 0 var(--blue);
+}
+
+.changed-files .folded .changed-name,
+.changed-files .folded .changed-counts * {
+  color: var(--muted);
+}
+
+.changed-name,
+.changed-folder {
+  overflow: hidden;
+  font: 13px/1.5 var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.changed-counts {
+  grid-column: 3;
+  font: 12px/1.6 var(--mono);
+}
+
+.changed-folder {
+  grid-column: 1 / 3;
+  font-size: 11px;
+}
+
+.changed-moved {
+  grid-column: 3;
+  font-size: 11px;
+  text-align: right;
+}
+
+.side-foot {
+  grid-row: 4;
+  align-self: end;
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 8px;
+  border-top: 1px solid var(--border);
+}

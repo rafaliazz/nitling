@@ -1,0 +1,245 @@
+.markdown-page {
+  --gutter: 48px;
+  box-sizing: border-box;
+  max-width: 880px;
+  padding: 16px 32px 32px var(--gutter);
+  font-size: 15px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.markdown-page :is(p, h1, h2, h3, h4, h5, h6, blockquote, pre, table) {
+  margin: 0;
+}
+
+.page-part,
+.page-table {
+  --out: calc(var(--gutter) + var(--depth, 0) * 28px);
+}
+
+.page-part {
+  position: relative;
+  margin-bottom: 14px;
+  scroll-margin-top: calc(108px + var(--timeline));
+}
+
+div.page-part[data-changed]::before,
+tr.page-part[data-changed] > :first-child::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: calc(12px - var(--out));
+  width: 3px;
+  border-radius: 2px;
+  background: var(--added);
+}
+
+.add-comment {
+  position: absolute;
+  top: 1px;
+  left: calc(20px - var(--out));
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  line-height: 20px;
+  color: #ffffff;
+  background: var(--blue);
+  opacity: 0;
+}
+
+.add-comment::before {
+  content: "+" / "";
+}
+
+button.add-comment:hover {
+  background: #1a5fd0;
+}
+
+.page-part:hover > .add-comment,
+.page-part:hover > :first-child > .add-comment,
+.add-comment:focus-visible {
+  opacity: 1;
+}
+
+.markdown-page :is(h1, h2, h3, h4, h5, h6) {
+  padding-top: 10px;
+  line-height: 1.3;
+  scroll-margin-top: calc(118px + var(--timeline));
+}
+
+.markdown-page h1 {
+  font-size: 25px;
+}
+
+.markdown-page h2 {
+  font-size: 20px;
+}
+
+.markdown-page h3 {
+  font-size: 17px;
+}
+
+.markdown-page :is(h4, h5, h6) {
+  font-size: 15px;
+}
+
+.markdown-page a {
+  color: var(--blue-text);
+  text-underline-offset: 2px;
+}
+
+.markdown-page :is(ul, ol) {
+  margin: 0 0 14px;
+  padding-left: 28px;
+}
+
+.markdown-page li > .page-part {
+  margin-bottom: 5px;
+}
+
+.markdown-page li > :is(ul, ol) {
+  margin-bottom: 0;
+}
+
+.markdown-page .task {
+  position: relative;
+  list-style: none;
+}
+
+.markdown-page .task > input {
+  position: absolute;
+  top: 5px;
+  left: -23px;
+  margin: 0;
+}
+
+.markdown-page blockquote {
+  padding-left: 14px;
+  border-left: 3px solid var(--border);
+  color: var(--muted);
+}
+
+.markdown-page blockquote > * + * {
+  margin-top: 8px;
+}
+
+.markdown-page hr {
+  margin: 0;
+  padding: 11px 0;
+  border: 0;
+}
+
+.markdown-page hr::before {
+  content: "";
+  display: block;
+  border-top: 1px solid var(--border);
+}
+
+.markdown-page code {
+  font: 13px/1.5 var(--mono);
+}
+
+.markdown-page :not(pre) > code {
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--raised);
+}
+
+.page-code {
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow-x: auto;
+  overflow-wrap: normal;
+  tab-size: 2;
+  background: light-dark(#fbfbfb, #111214);
+}
+
+.page-source {
+  font: 12.5px/1.6 var(--mono);
+  color: var(--muted);
+}
+
+pre.page-source {
+  white-space: pre-wrap;
+}
+
+.page-image {
+  padding: 1px 6px;
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+  box-decoration-break: clone;
+}
+
+.markdown-page .to-center {
+  text-align: center;
+}
+
+.page-table {
+  margin: 0 0 14px calc(-1 * var(--out));
+  padding-left: var(--out);
+  overflow-x: auto;
+  overflow-wrap: normal;
+}
+
+.page-table table {
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.page-table :is(th, td) {
+  min-width: 60px;
+  max-width: 420px;
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.page-table th {
+  background: var(--page);
+}
+
+.page-table .to-right {
+  text-align: right;
+}
+
+.page-table .row-comments {
+  max-width: none;
+  padding: 0;
+}
+
+.row-comments > * {
+  width: 0;
+  min-width: max(480px, calc(100% - 16px));
+}
+
+.markdown-page .comment,
+.markdown-page .thread {
+  margin: 8px 0;
+}
+
+.markdown-page .row-comments > * {
+  margin: 8px;
+}
+
+.markdown-page > .folded-comments {
+  margin-bottom: 14px;
+}
+
+@media (max-width: 1050px) {
+  .code-header:has(.switch) {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding-block: 8px;
+  }
+
+  .code-header:has(.switch) h2 {
+    order: 1;
+    flex-basis: 100%;
+  }
+}

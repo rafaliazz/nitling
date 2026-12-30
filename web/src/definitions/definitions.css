@@ -1,0 +1,78 @@
+.name-line {
+  position: fixed;
+  z-index: 2;
+  border-bottom: 2px solid var(--blue-text);
+  pointer-events: none;
+}
+
+.can-go diffs-container {
+  cursor: pointer;
+}
+
+.name-note,
+.place-list {
+  position: fixed;
+  z-index: 4;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
+}
+
+.name-note {
+  max-width: 360px;
+  padding: 6px 12px;
+  pointer-events: none;
+}
+
+.place-list {
+  width: min(640px, calc(100vw - 32px));
+  margin: 0;
+  padding: 8px;
+}
+
+.place-list > p {
+  padding: 0 8px 6px;
+}
+
+.place-list [role="listbox"] {
+  max-height: min(320px, 40vh);
+  overflow-y: auto;
+  outline: none;
+}
+
+.place-list [role="option"] {
+  display: grid;
+  gap: 2px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.place-list [role="option"]:hover,
+.place-list [aria-selected="true"] {
+  background: var(--raised);
+}
+
+.place-list [aria-selected="true"] {
+  box-shadow: inset 3px 0 var(--blue);
+}
+
+.place-where {
+  display: flex;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.place-kind {
+  flex: 0 0 64px;
+  color: var(--muted);
+}
+
+.place-list code {
+  overflow: hidden;
+  font: 12px/1.5 var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

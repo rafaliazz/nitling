@@ -1,0 +1,122 @@
+.top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  height: var(--bar);
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--page);
+}
+
+.top-bar button,
+.top-bar a {
+  white-space: nowrap;
+}
+
+.bar-title {
+  flex: 1;
+  min-width: 130px;
+}
+
+.bar-title h1,
+.bar-title p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar-title h1 {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 21px;
+}
+
+.bar-title p {
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.bar-problem {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(480px, calc(100% - 32px));
+  box-sizing: border-box;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--removed);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.tabs a {
+  padding: 3px 12px;
+  border-radius: 8px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.tabs a:hover,
+.tabs a[aria-current] {
+  color: var(--text);
+  background: var(--raised);
+}
+
+.tabs a[aria-current] {
+  font-weight: 600;
+}
+
+.send {
+  min-width: 80px;
+}
+
+.send .count {
+  margin-left: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+button.send:not(:disabled) {
+  border-color: var(--blue);
+  color: #ffffff;
+  background: var(--blue);
+}
+
+button.send:hover:not(:disabled) {
+  background: #1a5fd0;
+}
+
+@media (max-width: 860px) {
+  .top-bar {
+    gap: 8px;
+    padding: 0 8px;
+  }
+
+  .top-bar button:not(.link),
+  .tabs a {
+    padding: 3px 8px;
+  }
+
+  .bar-title {
+    min-width: 0;
+  }
+
+  .bar-title p:has(button) {
+    white-space: normal;
+  }
+
+  .send {
+    min-width: 0;
+  }
+}

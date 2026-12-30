@@ -1,0 +1,158 @@
+.review-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 28px;
+  margin-bottom: -8px;
+  padding: 0 4px;
+  font-size: 13px;
+}
+
+.review-top > .switch,
+.drag-hint,
+.too-narrow {
+  margin-left: auto;
+}
+
+.review-top > :is(.drag-hint, .too-narrow) + :is(.switch, .too-narrow) {
+  margin-left: 0;
+}
+
+.since-notice {
+  padding: 0 4px;
+}
+
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 8px 12px calc(100vh - 188px);
+  contain-intrinsic-height: auto 0;
+}
+
+main.put-away {
+  content-visibility: hidden;
+}
+
+.file-card {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: clip;
+  contain-intrinsic-height: auto 0;
+  background: var(--surface);
+}
+
+:is([data-widening], [data-selecting]) .file-card {
+  content-visibility: auto;
+}
+
+.file-header {
+  position: sticky;
+  top: calc(var(--bar) + var(--timeline));
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.file-header h2 {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: 600 14px/1.5 var(--mono);
+}
+
+.line-counts {
+  padding: 2px 8px;
+  border-radius: 8px;
+  font: 600 13px/1.5 var(--mono);
+  background: var(--raised);
+}
+
+.moved-counts {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.rewritten-note,
+.moved-label,
+.moved-before p {
+  padding: 4px 1ch;
+  font: 12.5px/1.5 "Segoe UI", system-ui, sans-serif;
+  color: var(--muted);
+}
+
+.moved-label button {
+  scroll-margin-top: calc(130px + var(--timeline));
+}
+
+.moved-before pre {
+  tab-size: 2;
+  font: 13px/20px var(--mono);
+  color: var(--text);
+  background: light-dark(#ffe3e4, #3d1f20);
+  overflow-x: auto;
+}
+
+.added {
+  color: var(--added);
+}
+
+.removed {
+  color: var(--removed);
+}
+
+.file-note {
+  padding: 16px;
+  color: var(--muted);
+}
+
+.hidden-characters {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--warm-text);
+  background: var(--warm-tint);
+}
+
+.hidden-characters ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hidden-characters code {
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.folded-comments {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.folded-comments > .muted {
+  padding: 0 16px;
+}
+
+.stack-line {
+  display: flex;
+  gap: 12px;
+}
+
+.stack-line a {
+  color: var(--blue-text);
+}
+
+.file-card.folded .file-header {
+  position: static;
+  border-bottom: 0;
+}
+
+.file-card.folded h2 {
+  color: var(--muted);
+}

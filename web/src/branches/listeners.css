@@ -1,0 +1,72 @@
+.listeners {
+  display: flex;
+  justify-content: flex-end;
+  margin: 2px 4px 0;
+}
+
+.many-repos .listeners {
+  margin-bottom: -14px;
+}
+
+.listeners-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.listeners-count {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  min-width: 14px;
+  padding: 0 3px;
+  box-sizing: border-box;
+  border-radius: 7px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+  color: var(--page);
+  background: var(--muted);
+}
+
+.listeners-box {
+  position-area: right span-top;
+  position-try-fallbacks: flip-block, top span-right, bottom span-right;
+  width: 300px;
+  max-width: calc(100vw - 16px);
+  max-height: min(420px, 60vh);
+  margin: 0 0 0 24px;
+}
+
+.listeners-box ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.listeners-box > ul > li {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.listeners-box li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.listeners-box li li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.listeners-box .muted {
+  font-size: 12px;
+}

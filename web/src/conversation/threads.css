@@ -1,0 +1,264 @@
+.old-lines {
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.old-lines summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.old-lines pre,
+.message-text pre {
+  margin: 6px 0;
+  padding: 8px;
+  border-radius: 8px;
+  font: 13px/1.5 var(--mono);
+  color: var(--text);
+  overflow-x: auto;
+  background: var(--raised);
+}
+
+.comment,
+.thread {
+  box-sizing: border-box;
+  max-width: 760px;
+  margin: 8px 16px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font: 14px/1.5 "Segoe UI", system-ui, sans-serif;
+  white-space: normal;
+  color: var(--text);
+  background: var(--surface);
+}
+
+.comment-lines {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.comment-top,
+.thread header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.comment-top .comment-lines {
+  flex: 1;
+}
+
+.kinds {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 13px;
+}
+
+.message-text p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.message-text pre {
+  background: var(--surface);
+}
+
+.message-text code,
+.thread-words code,
+.agent-notes code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  font: 13px/1.4 var(--mono);
+  background: light-dark(#0000000f, #ffffff1a);
+}
+
+.agent-notes {
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--warm-tint);
+}
+
+.agent-notes h2 {
+  font-size: 14px;
+}
+
+.agent-notes ol {
+  margin: 4px 0 0;
+  padding-left: 20px;
+}
+
+.agent-notes button {
+  display: -webkit-box;
+  padding: 2px 6px;
+  border: 0;
+  overflow: hidden;
+  text-align: left;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  background: none;
+}
+
+.agent-notes button.closed {
+  color: var(--muted);
+}
+
+.comment textarea,
+.thread textarea {
+  field-sizing: content;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  resize: vertical;
+}
+
+.thread {
+  scroll-margin-top: calc(108px + var(--timeline));
+}
+
+.thread:focus-visible {
+  outline: 2px solid var(--blue);
+}
+
+.thread.waits {
+  border-color: var(--warm-edge);
+}
+
+.thread header {
+  align-items: center;
+  min-height: 24px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.thread header > :first-child {
+  flex: 1;
+}
+
+.state {
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.unsent-comment .state {
+  color: var(--blue-text);
+}
+
+.waits .state {
+  padding: 0 8px;
+  border-radius: 9px;
+  font-weight: 600;
+  color: var(--warm-text);
+  background: var(--warm-tint);
+}
+
+.thread.one-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  padding: 3px 4px;
+}
+
+.thread-line {
+  flex: 1;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-width: 0;
+  padding: 2px 8px;
+  border: 0;
+  font-size: 13px;
+  text-align: left;
+  white-space: nowrap;
+  background: none;
+}
+
+.thread-words {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.one-line:not(.waits) .thread-words {
+  color: var(--muted);
+}
+
+.thread-line > :last-child {
+  flex: none;
+  margin-left: auto;
+  font-size: 12px;
+}
+
+.one-line > .problem {
+  flex-basis: 100%;
+  padding: 0 8px;
+}
+
+.message {
+  margin-bottom: 8px;
+  padding: 6px 10px 8px;
+  border-radius: 8px;
+  background: var(--raised);
+}
+
+.message.agent {
+  background: var(--warm-tint);
+}
+
+.message-author {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.message-author strong {
+  color: var(--text);
+}
+
+.message.agent strong {
+  color: var(--warm-text);
+}
+
+.comment-buttons,
+.answer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.comment-buttons {
+  margin-top: 8px;
+}
+
+.answer textarea {
+  flex: 1;
+}
+
+.answer:not(.open) textarea {
+  height: 30px;
+  padding: 3px 10px;
+  resize: none;
+}
+
+.answer.open textarea {
+  flex-basis: 100%;
+}
+
+.elsewhere > summary {
+  padding: 8px 16px;
+  color: var(--muted);
+  cursor: pointer;
+}

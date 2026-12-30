@@ -1,0 +1,110 @@
+.arrivals {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 3;
+  display: grid;
+  gap: 8px;
+  max-width: min(420px, calc(100vw - 32px));
+}
+
+.arrival {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--blue);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
+}
+
+.arrival a {
+  flex: 1;
+  font-weight: 600;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: 12px/1.5 var(--mono);
+  background: var(--raised);
+}
+
+dialog {
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(88vh - 16px);
+  margin-top: 12vh;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 8px 32px #0006;
+}
+
+dialog::backdrop {
+  background: #0006;
+}
+
+.dialog-content {
+  padding: 16px;
+}
+
+.dialog-header {
+  display: flex;
+  justify-content: space-between;
+}
+
+.dialog-content input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+}
+
+.keys div {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.keys dt {
+  display: flex;
+  flex: 0 0 150px;
+  gap: 6px;
+}
+
+.keys dd {
+  margin: 0;
+}
+
+.go-to-list {
+  max-height: 50vh;
+  margin-top: 8px;
+  overflow-y: auto;
+}
+
+.go-to-list [role="option"] {
+  padding: 4px 8px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.go-to-list [role="option"]:hover,
+.go-to-list [aria-selected="true"] {
+  background: var(--raised);
+}
+
+.go-to-list [aria-selected="true"] {
+  box-shadow: inset 3px 0 var(--blue);
+}

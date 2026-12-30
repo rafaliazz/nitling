@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="448" height="144" viewBox="0 0 149.3 48" role="img" aria-label="Nitling">
+<title>Nitling</title>
+<g fill="none" stroke="#17241f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+<path fill="#ec7f78" stroke="#b9c1c8" stroke-width="2.6" d="M16.5 4C25.5 4 30.5 11.5 30.5 20.5C30.5 27.5 27.5 30.5 21.5 30.5H11C5.5 30.5 2.5 27.5 2.5 20.5C2.5 11.5 7.5 4 16.5 4Z"/>
+<path d="M7.3 15.6h5M16.1 15.6h5"/>
+<path stroke-width="1.9" d="M11.2 20.8q2 1.7 4 0"/>
+<path fill="#4fbf8d" stroke="#b9c1c8" stroke-width="2.6" d="M31.5 17.5C40.5 17.5 45.5 24.5 45.5 33.5C45.5 40.5 42.5 44 36.5 44H26C20.5 44 17.5 40.5 17.5 33.5C17.5 24.5 22.5 17.5 31.5 17.5Z"/>
+<path d="M23.1 30.5h5.8M26 27.6v5.8M34.1 30.5h5.8M37 27.6v5.8"/>
+<path stroke-width="2.2" d="M28.5 36.4q3 3 6 0"/>
+</g>
+<g transform="translate(56.3 8.8) scale(.896)" fill="none" stroke="#e4e8eb" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+<path transform="translate(2.5)" d="M0 24V0L16 24V0"/>
+<path transform="translate(26)" d="M0 8.5V24"/>
+<path transform="translate(26)" stroke="#ec7f78" stroke-width="5" d="M0 .6V.7"/>
+<path transform="translate(31.8)" d="M3.7 2V19C3.7 22.8 5.6 24.4 9.2 23.8M0 9H9.2"/>
+<path transform="translate(48)" d="M0 0V24"/>
+<path transform="translate(56)" d="M0 8.5V24"/>
+<path transform="translate(56)" stroke="#4fbf8d" stroke-width="5" d="M0 .6V.7"/>
+<path transform="translate(64)" d="M0 8.5V24M0 15.6C0 11 2.9 8.5 7 8.5S14 11 14 15.6V24"/>
+<path transform="translate(85.5)" d="M15 16.25A7.5 7.75 0 1 0 0 16.25A7.5 7.75 0 1 0 15 16.25M15 8.5V25C15 29.6 12.2 32 7.6 32C5 32 3 31.4 1.4 30.2"/>
+</g>
+</svg>

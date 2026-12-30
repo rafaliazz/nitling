@@ -1,0 +1,102 @@
+/** A comment that you didn't send yet. */
+
+import { useId } from "react";
+import type { ReactNode } from "react";
+import type { Comment, FeedbackAction } from "./feedback.ts";
+import { describePlace } from "../diff/lines.ts";
+import type { QuotedLine } from "../diff/lines.ts";
+import { MessageText } from "./MessageText.tsx";
+import { OldLines } from "./OldLines.tsx";
+import { useTypingBox } from "./typing.ts";
+
+type Props = {
+  comment: Comment;
+  lines: QuotedLine[];
+  draft: string | undefined;
+  dispatch: (action: FeedbackAction) => void;
+  note?: ReactNode;
+  hint?: ReactNode;
+};
+
+const kinds = [
+  { kind: "change", name: "Change" },
+  { kind: "question", name: "Question" },
+] as const;
+
+/** The box to write in, or the finished comment with Edit and Delete. */
+export function CommentBox({ comment, lines, draft, dispatch, note, hint }: Props) {
+  const { id, text, kind } = comment;
+  const textareaId = useId();
+  const typingBox = useTypingBox(id);
+  const editing = draft !== undefined;
+  const place = describePlace(comment.path, { ...comment, lines });
+  const title = `${kind === "question" ? "Question" : "Comment"} on ${place}`;
+
+  if (!editing) {
+    return (
+      <div className="comment unsent-comment">
+        {note && <OldLines note={note} quote={comment} />}
+        <div className="comment-top">
+          <p className="comment-lines">{title}</p>
+          <span className="state">Not sent yet</span>
+        </div>
+        <MessageText text={text} />
+        <div className="comment-buttons">
+          <button className="quiet" onClick={() => dispatch({ type: "edit", id })}>Edit</button>
+          <button className="quiet" onClick={() => dispatch({ type: "delete", id })}>Delete</button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="comment">
+      {note && <OldLines note={note} quote={comment} />}
+      <div className="comment-top">
+        <label className="comment-lines" htmlFor={textareaId}>
+          {title}
+        </label>
+        <fieldset className="kinds">
+          <legend className="visually-hidden">What do you want?</legend>
+          {kinds.map((choice) => (
+            <label key={choice.kind}>
+              <input
+                type="radio"
+                name={`kind ${textareaId}`}
+                checked={kind === choice.kind}
+                onChange={() => dispatch({ type: "choose", id, kind: choice.kind })}
+              />
+              {choice.name}
+            </label>
+          ))}
+        </fieldset>
+      </div>
+      <textarea
+        id={textareaId}
+        {...typingBox}
+        rows={3}
+        value={draft}
+        onChange={(event) => dispatch({ type: "write", id, text: event.target.value })}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey) || !draft.trim()) return;
+          event.currentTarget.blur();
+          dispatch({ type: "add", id });
+        }}
+      />
+      {hint}
+      {kind === "question" && (
+        <p className="muted">The agent answers and doesn't change code for it.</p>
+      )}
+      <div className="comment-buttons">
+        <button
+          className="next"
+          disabled={!draft.trim()}
+          onClick={() => dispatch({ type: "add", id })}
+        >
+          {text ? "Save comment" : "Add comment"}
+        </button>
+        <button className="quiet" onClick={() => dispatch({ type: "cancel", id })}>Cancel</button>
+      </div>
+    </div>
+  );
+}

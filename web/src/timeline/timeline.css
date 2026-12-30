@@ -1,0 +1,182 @@
+:root:has(.timeline) {
+  --timeline: 40px;
+}
+
+.timeline {
+  position: sticky;
+  top: var(--bar);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  height: var(--timeline);
+  padding: 0 12px 0 24px;
+  font-size: 13px;
+  background: var(--page);
+}
+
+.timeline-words {
+  flex: 1;
+  min-width: 0;
+  margin-left: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.timeline-words,
+.timeline > button {
+  position: relative;
+  top: 3px;
+}
+
+.timeline > button {
+  flex-shrink: 0;
+  padding: 1px 8px;
+}
+
+.timeline-track {
+  position: relative;
+  flex-shrink: 0;
+  height: 100%;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.timeline-track::before {
+  content: "";
+  position: absolute;
+  inset: 23px 0 auto;
+  height: 2px;
+  background: var(--border);
+}
+
+.timeline-band {
+  position: absolute;
+  top: 16px;
+  height: 16px;
+  background: var(--blue-tint);
+  cursor: grab;
+}
+
+.timeline.everything .timeline-band {
+  background: none;
+  cursor: pointer;
+}
+
+.timeline-dot {
+  position: absolute;
+  top: 24px;
+  box-sizing: border-box;
+  width: clamp(3px, calc(60% / var(--slots)), 8px);
+  aspect-ratio: 1;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+  background: var(--page);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.timeline-dot.shown {
+  border-color: var(--blue);
+  background: var(--blue);
+}
+
+.timeline.everything .timeline-dot {
+  border-color: var(--muted);
+  background: var(--muted);
+}
+
+.timeline-handle {
+  position: absolute;
+  top: 15px;
+  width: 5px;
+  height: 18px;
+  border-radius: 3px;
+  background: var(--muted);
+  cursor: ew-resize;
+}
+
+.timeline-handle::before {
+  content: "";
+  position: absolute;
+  inset: -4px -6px -4px 0;
+}
+
+.timeline-handle.start {
+  transform: translateX(-100%);
+}
+
+.timeline-handle.start::before {
+  inset: -4px 0 -4px -6px;
+}
+
+.timeline-handle.one {
+  top: 16px;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--blue);
+  border-radius: 50%;
+  background: none;
+  transform: translateX(-50%);
+}
+
+.timeline-handle.one::before {
+  inset: -4px;
+}
+
+.timeline-handle:not(.one):hover {
+  background: var(--text);
+}
+
+.timeline-handle:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.timeline-mark {
+  position: absolute;
+  top: 1px;
+  display: grid;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  background: none;
+  transform: translateX(-50%);
+}
+
+.timeline-mark.good {
+  color: var(--added);
+}
+
+.timeline-mark[aria-disabled="true"] {
+  cursor: default;
+}
+
+.timeline-mark path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.timeline-hint {
+  position: absolute;
+  top: calc(100% + 2px);
+  display: grid;
+  box-sizing: border-box;
+  width: max-content;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
+  pointer-events: none;
+}
+
+.timeline-hint code {
+  font-family: var(--mono);
+}

@@ -1,0 +1,12 @@
+{
+  "name": "nitling-local",
+  "description": "Nitling for Claude Code, from your own disk.",
+  "owner": { "name": "Nitling" },
+  "plugins": [
+    {
+      "name": "nitling",
+      "source": "./nitling",
+      "description": "Review your agent's branches on a local page. Your comments go straight back to the agent."
+    }
+  ]
+}

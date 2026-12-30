@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "nitling": {
+      "command": "${NITLING_PROGRAM:-nitling}",
+      "args": ["mcp"]
+    }
+  }
+}

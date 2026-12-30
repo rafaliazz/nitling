@@ -1,0 +1,245 @@
+.shows-code {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+.away {
+  visibility: hidden;
+}
+
+.code-tab {
+  position: fixed;
+  z-index: 2;
+  inset: var(--bar) 0 0 anchor(--side right, 292px);
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / var(--tree-width, min(clamp(240px, 22vw, 360px), 36%)) minmax(0, 1fr);
+  background: var(--page);
+}
+
+.code-tab > .timeline {
+  position: relative;
+  top: 0;
+  grid-column: 1 / -1;
+}
+
+.code-side,
+.code-main {
+  display: flex;
+  flex-direction: column;
+  grid-row: 2;
+  min-width: 0;
+  min-height: 0;
+}
+
+.code-side {
+  grid-column: 1;
+  border-right: 1px solid var(--border);
+}
+
+.code-side input {
+  margin: 8px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+}
+
+.file-tree,
+.search-results {
+  flex: 1;
+  min-height: 0;
+  padding: 0 8px 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.file-tree ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.file-tree ul ul {
+  margin-left: 13px;
+  border-left: 1px solid var(--border);
+}
+
+.file-tree a,
+.file-tree button {
+  box-sizing: border-box;
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 6px;
+  font: 13px/1.6 "Segoe UI", system-ui, sans-serif;
+  text-align: left;
+  color: inherit;
+  text-decoration: none;
+  background: none;
+}
+
+.file-tree button::before {
+  content: "▸" / "";
+  width: 8px;
+  color: var(--muted);
+}
+
+.file-tree button[aria-expanded="true"]::before {
+  content: "▾" / "";
+}
+
+.file-tree a:hover,
+.file-tree a[aria-current] {
+  background: var(--raised);
+}
+
+.file-tree a[aria-current] {
+  font-weight: 600;
+  box-shadow: inset 3px 0 var(--blue);
+}
+
+.tree-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tree-mark {
+  font-size: 11px;
+  line-height: 21px;
+  color: var(--added);
+}
+
+.search-results p {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.search-results .search-warning {
+  font-weight: 600;
+}
+
+.found-file,
+.found-in,
+.found-line {
+  padding: 2px 8px;
+  border-radius: 6px;
+  font: 12px/1.6 var(--mono);
+}
+
+.found-file,
+.found-in {
+  overflow-wrap: anywhere;
+}
+
+.search-results .found-in {
+  margin-top: 8px;
+  font-weight: 600;
+}
+
+.found-line {
+  display: flex;
+  gap: 8px;
+  white-space: pre;
+}
+
+.found-line > :last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.found-file,
+.found-line {
+  cursor: pointer;
+}
+
+.search-results [role="option"]:hover,
+.search-results [aria-selected="true"] {
+  background: var(--raised);
+}
+
+.search-results [aria-selected="true"] {
+  box-shadow: inset 3px 0 var(--blue);
+}
+
+mark {
+  border-radius: 2px;
+  color: inherit;
+  background: light-dark(#ffe58a, #6b5300);
+}
+
+.code-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.code-header h2 {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: 600 13px/1.4 var(--mono);
+}
+
+.code-header .button {
+  padding: 3px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  background: var(--surface);
+}
+
+.code-header .button:hover {
+  background: var(--raised);
+}
+
+.change-legend {
+  padding-left: 8px;
+  border-left: 4px solid var(--added);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.code-view {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--surface);
+}
+
+.code-main > .folded-comments {
+  flex: none;
+  max-height: 40%;
+  overflow-y: auto;
+}
+
+.find-in-code {
+  position: fixed;
+  z-index: 3;
+  box-shadow: 0 2px 8px #0004;
+}
+
+@media (max-width: 860px) {
+  .code-header {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding-block: 8px;
+  }
+
+  .code-header h2 {
+    order: 1;
+    flex-basis: 100%;
+  }
+}

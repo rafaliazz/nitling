@@ -31,14 +31,16 @@
   top: 3px;
 }
 
+/* In a narrow window the words give way, then these take two lines, and then the line gets shorter. */
 .timeline > button {
-  flex-shrink: 0;
+  flex-shrink: 1e5;
+  min-height: calc(1.5em + 4px);
   padding: 1px 8px;
+  line-height: 1.1;
 }
 
 .timeline-track {
   position: relative;
-  flex-shrink: 0;
   height: 100%;
   container-type: inline-size;
   cursor: pointer;

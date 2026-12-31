@@ -54,15 +54,17 @@ export function TopBar(props: Props) {
         disabled={!props.canSayLooksGood}
         onClick={props.sayLooksGood}
       >
-        {looksGoodAt !== undefined && "✓ "}Looks good
+        {looksGoodAt !== undefined && "✓\u00a0"}Looks good
       </button>
       {props.copyCount > 0 && (
         <button
-          className="quiet"
+          className="quiet copy"
           title="Copies the comments that no agent has received yet, to paste in any chat. It sends nothing."
           onClick={props.copyAsText}
         >
-          Copy as text
+          <span className="copy-words">
+            <span>Copy</span> <span>as text</span>
+          </span>
         </button>
       )}
       <button

@@ -37,14 +37,6 @@ test("comments that no agent has can be copied, and stay as they are", async () 
   assert.match(nitling("wait", "app-feat"), /Comment 1 of 1\n[^]*This one is sent/);
 });
 
-test("the number of comments stays inside its button in a narrow window", async () => {
-  await page.setViewportSize({ width: 640, height: 600 });
-  const [button, number] = await Promise.all([".send", ".send .count"].map((part) => page.locator(part).boundingBox()));
-  assert.ok(button.x + button.width <= 640);
-  assert.ok(number.x + number.width < button.x + button.width, `${number.x + number.width} in ${button.x + button.width}`);
-  await page.setViewportSize({ width: 1280, height: 720 });
-});
-
 test("the page says it when the browser refuses", async () => {
   await page.evaluate(() => (navigator.clipboard.write = () => Promise.reject(new Error("No"))));
   await copyButton().click();
@@ -57,12 +49,53 @@ test("there is nothing to copy for an agent that listens", async () => {
   assert.equal(await page.getByText("Not sent yet").count(), 1);
 });
 
+test("Send all and its number stay whole in a narrow window, also with wide letters", async () => {
+  const wide = makeRepo("wide", { "a.txt": "one\n" });
+  commit(wide, { "a.txt": Array.from({ length: 10 }, (_, index) => `line ${index}\n`).join("") }, "First");
+  commit(wide, { "b.txt": "b\n" }, "Second");
+  nitling("add", wide, "--base", "main");
+  await page.goto(`${address}#wide-feat`);
+  await page.getByRole("button", { name: "Looks good" }).click();
+  await page.getByText("You said it looks good").waitFor();
+  commit(wide, { "c.txt": "c\n" }, "Third");
+  await page.getByRole("button", { name: "Refresh" }).click();
+  await page.getByRole("button", { name: "Show everything" }).click();
+  for (let line = 1; line <= 10; line += 1) await writeComment(line, `Comment ${line}.`);
+  await page.getByRole("slider", { name: "Last commit to show" }).press("ArrowLeft");
+  await page.getByText("2 of 3 commits").waitFor();
+  await copyButton().waitFor();
+
+  await page.addStyleTag({ content: ':root { font-family: Verdana, "DejaVu Sans", sans-serif; font-size: 17px; }' });
+  await page.addStyleTag({ content: ".timeline, .review-top { font-size: 16px; }" });
+  for (const width of [640, 683, 900, 1120]) {
+    await page.setViewportSize({ width, height: 600 });
+    assert.deepEqual(await notWhole(".top-bar button, .top-bar a, .top-bar .count, .timeline > button, .review-top button"), [], `at ${width}`);
+  }
+  await page.addStyleTag({ content: ".top-bar * { letter-spacing: 6px; }" });
+  await page.setViewportSize({ width: 640, height: 600 });
+  assert.deepEqual(await notWhole(".send, .send .count"), []);
+});
+
+/** The parts that stick out of the window, of their row or of their button. The bar at the top can't get higher either. */
+function notWhole(parts) {
+  return page.evaluate((parts) => {
+    const isIn = (part, box) => {
+      const [inner, outer] = [part, box].map((element) => element.getBoundingClientRect());
+      const isHighEnough = !box.matches(".top-bar") || (inner.top >= outer.top && inner.bottom <= outer.bottom);
+      return inner.left >= outer.left && inner.right <= Math.min(outer.right, innerWidth) && isHighEnough;
+    };
+    const boxOf = (part) => part.parentElement.closest("button, .top-bar, .timeline, .review-top");
+    const found = [...document.querySelectorAll(parts)].filter((part) => part.checkVisibility() && !isIn(part, boxOf(part)));
+    return found.map((part) => part.textContent);
+  }, parts);
+}
+
 function copyButton() {
   return page.getByRole("button", { name: "Copy as text" });
 }
 
 async function writeComment(line, text) {
-  await page.locator(`main [data-column-number="${line}"][data-line-type="change-addition"]`).click();
+  await page.locator(`main [data-path="a.txt"] [data-column-number="${line}"][data-line-type="change-addition"]`).click();
   await page.locator("main textarea:focus").waitFor();
   await page.keyboard.type(text);
   await page.keyboard.press("Control+Enter");

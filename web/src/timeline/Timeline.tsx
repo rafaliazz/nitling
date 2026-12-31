@@ -105,7 +105,7 @@ export function Timeline(props: Props) {
           title={`You reviewed it ${ago(earlier.at)}`}
           onClick={() => show({ from: earlier.commit, to: tip })}
         >
-          Since {review}
+          Since {review.replace(" ", "\u00a0")}
         </button>
       )}
     </section>

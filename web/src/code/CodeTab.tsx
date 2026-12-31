@@ -167,10 +167,12 @@ export function CodeTab(props: Props) {
         <div className="code-main" data-code-path={path} data-code-commit={current?.commit}>
           <div className="code-header">
             <a className="button" href={`#${branch}`}>← Back to changes</a>
-            {current?.file && (
-              <button className="quiet" aria-label={wholeFile} title={wholeFile} onClick={commentOnFile}>+</button>
-            )}
-            <h2>{path && <FilePath path={path} />}</h2>
+            <div className="code-name">
+              <h2 title={path}>{path && <FilePath path={path} />}</h2>
+              {current?.file && (
+                <button className="quiet" aria-label={wholeFile} title={wholeFile} onClick={commentOnFile}>+</button>
+              )}
+            </div>
             {canSwitch && (
               <PageOrSource
                 name={isPicture ? "Picture" : "Page"}

@@ -101,6 +101,34 @@ test("everything fits at 200% zoom on a small laptop, in Changes and in Code", a
   assert.ok(y + height <= 384);
 });
 
+test("the + for a whole file in Code stays behind the name, also of a long path in a narrow window", async () => {
+  const long = "a/folder/with/a/very/long/path/that/does/not/fit/beside/the/buttons/plan.md";
+  const paths = makeRepo("paths", { "short.md": "# Plan\n", [long]: "# Plan\n" });
+  commit(paths, { "short.md": "# Plan 2\n" }, "Change");
+  nitling("add", paths, "--base", "main");
+  const plus = page.getByRole("button", { name: "Comment on the whole file" });
+  await page.goto("about:blank");
+  for (const width of [1240, 683]) {
+    await page.setViewportSize({ width, height: 600 });
+    for (const path of ["short.md", long]) {
+      await page.goto(`${address}#paths-feat/code/${path}`);
+      await page.locator(".code-name h2", { hasText: path }).waitFor();
+      await plus.waitFor();
+      const [main, folder, name, button] = await Promise.all(
+        [page.locator(".code-main"), ...(await page.locator(".code-name h2 span").all()), plus].map((part) => part.boundingBox()),
+      );
+      const gap = button.x - (name.x + name.width);
+      assert.ok(gap >= 0 && gap < 6, `${gap} px behind ${path} at ${width}`);
+      assert.ok(button.width >= 24 && button.height >= 24);
+      assert.ok(button.x + button.width <= main.x + main.width);
+      assert.ok(button.y < name.y + name.height && name.y < button.y + button.height && folder.height <= 24);
+      await page.getByRole("link", { name: "Back to changes" }).focus();
+      await page.keyboard.press("Tab");
+      assert.ok(await plus.evaluate((button) => button === document.activeElement));
+    }
+  }
+});
+
 test("the row of a stack stays one line, and its hint goes away first", async () => {
   const repo = makeRepo("stack", { "a.txt": "one\n" });
   for (const [name, below] of [["feat", "main"], ["second", "feat"], ["third", "second"]]) {

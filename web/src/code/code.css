@@ -183,11 +183,36 @@ mark {
   border-bottom: 1px solid var(--border);
 }
 
-.code-header h2 {
+.code-name {
+  display: flex;
   flex: 1;
+  align-items: center;
   min-width: 0;
-  overflow-wrap: anywhere;
+}
+
+.code-name h2 {
+  display: flex;
+  min-width: 0;
   font: 600 13px/1.4 var(--mono);
+  white-space: pre;
+}
+
+.code-name span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The folder gets shorter first, and then the name. */
+.code-name .muted {
+  flex-shrink: 9999;
+}
+
+.code-name button {
+  flex: none;
+  width: 26px;
+  margin-left: 4px;
+  padding: 3px 0;
 }
 
 .code-header .button {
@@ -238,8 +263,18 @@ mark {
     padding-block: 8px;
   }
 
-  .code-header h2 {
-    order: 1;
+  /* The name and what belongs to it go to the next line. */
+  .code-header::after {
+    content: "";
     flex-basis: 100%;
+  }
+
+  .code-name,
+  .code-header .switch {
+    order: 1;
+  }
+
+  .code-name {
+    flex-basis: 200px;
   }
 }

@@ -238,8 +238,16 @@ pre.page-source {
     padding-block: 8px;
   }
 
-  .code-header:has(.switch) h2 {
-    order: 1;
+  .code-header:has(.switch)::after {
+    content: "";
     flex-basis: 100%;
+  }
+
+  .code-header:has(.switch) :is(.code-name, .switch) {
+    order: 1;
+  }
+
+  .code-header:has(.switch) .code-name {
+    flex-basis: 200px;
   }
 }

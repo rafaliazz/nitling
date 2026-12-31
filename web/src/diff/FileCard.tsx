@@ -308,7 +308,7 @@ export function FilePath({ path }: { path: string }) {
   return (
     <>
       <span className="muted">{path.slice(0, nameStart)}</span>
-      {path.slice(nameStart)}
+      <span>{path.slice(nameStart)}</span>
     </>
   );
 }

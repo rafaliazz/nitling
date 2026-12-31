@@ -43,7 +43,7 @@ const plainMarks = /\*(?=\.\w)|(?<=\/)\*(?!\*)|(?<=\/)\*\*(?=\/)|(?<=\w)\*+(?=\w
 const messageReader = new MarkdownIt({ linkify: true });
 messageReader.linkify.set({ fuzzyLink: false, fuzzyEmail: false });
 messageReader.validateLink = (address) => readLink(address)?.to === "web";
-messageReader.disable(["code", "lheading", "reference", "escape", "entity", "newline"]);
+messageReader.disable(["code", "lheading", "escape", "entity", "newline"]);
 messageReader.inline.ruler.before("emphasis", "plain_marks", keepPlainMarks);
 messageReader.core.ruler.after("block", "first_spaces", keepFirstSpaces);
 

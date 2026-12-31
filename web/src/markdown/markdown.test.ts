@@ -70,7 +70,8 @@ test("plain text and code without backticks stay as they are in a message", () =
     String.raw`C:\repo\.git and \d+\.\d+, a &lt; b, List<string>, <div>`,
     "function a() {\n  const b = 1;\n\n  return b;\n}",
     "    one\n  two   three\n===",
-    "[x]: y, handlers[name](event), [a](src/a.ts#L2), [b](#c), [d](javascript:e), ![f](g.png)",
+    "[x]: y",
+    "handlers[name](event), [a](src/a.ts#L2), [b](#c), [d](javascript:e), ![f](g.png)",
   ];
   for (const text of texts) assert.equal(readMessage(text).nodes.map(textOf).join("\n\n"), text);
 });

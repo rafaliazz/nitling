@@ -138,7 +138,7 @@ button.add-comment:hover {
   border-top: 1px solid var(--border);
 }
 
-.markdown-page code {
+:is(.markdown-page, .message-text) code {
   font: 13px/1.5 var(--mono);
 }
 
@@ -238,7 +238,8 @@ pre.page-source {
 }
 
 .message-text > :not(:first-child),
-.message-text :is(li, blockquote) > :not(:first-child, ul, ol) {
+.message-text :is(li, blockquote) > :not(:first-child, ul, ol, input + p),
+.message-text li > :is(pre, blockquote, .page-table) {
   margin-top: 8px;
 }
 
@@ -273,6 +274,7 @@ pre.page-source {
 
 .message-text :not(pre) > code {
   padding: 1px 4px;
+  line-height: 1.4;
   background: light-dark(#0000000f, #ffffff1a);
 }
 

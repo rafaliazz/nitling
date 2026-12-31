@@ -33,8 +33,8 @@ const reader = new MarkdownIt({ html: true, linkify: true });
 reader.linkify.set({ fuzzyLink: false, fuzzyEmail: false });
 reader.validateLink = (address) => readLink(address) !== undefined;
 
-/** Stars and underscores in names and sums, like `*.ts`, `src/**`, `a*b` and `__init__`. */
-const plainMarks = /\*(?=\.\w)|(?<=\/)\*(?!\*)|(?<=\/)\*\*(?=\/)|(?<=\w)\*+(?=\w)|__+/y;
+/** Stars and underscores in names, sums and patterns, like `*.ts`, `src/**`, `a*b`, `.*foo` and `__init__`. */
+const plainMarks = /\*(?=\.\w)|(?<=\/)\*(?!\*)|(?<=\/)\*\*(?=\/)|(?<=\w)\*+(?=\w)|(?<=[.)\]])\*(?=[\w()[\\/?$])|__+/y;
 
 /**
  * Many messages are plain text, with code in them that has no backticks. So this one reads less as Markdown:
@@ -231,7 +231,7 @@ function keepFirstSpaces({ src, tokens }: StateCore) {
   tokens.forEach(({ type, level, map }, index) => {
     if (type !== "paragraph_open" || level > 0) return;
     const words = tokens[index + 1];
-    words.content = /^\s*/.exec(lines[map![0]])![0] + words.content;
+    words.content = /^[ \t]*/.exec(lines[map![0]])![0] + words.content;
   });
 }
 

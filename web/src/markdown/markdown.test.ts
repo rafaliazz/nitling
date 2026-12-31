@@ -66,6 +66,8 @@ test("plain text and code without backticks stay as they are in a message", () =
   const texts = [
     "src/*.ts and src/**/*.ts, *.js and dist/*",
     "a*b*c, x**2 + y**2, f(*args, **kwargs)",
+    String.raw`.*foo.* ^(.*)/(.*)$ /.*\.ts/ [a-z]*b[0-9]* (a)*(b)*`,
+    "\u3000\u4f60\u597d",
     "__init__.py, snake_case_names, #123",
     String.raw`C:\repo\.git and \d+\.\d+, a &lt; b, List<string>, <div>`,
     "function a() {\n  const b = 1;\n\n  return b;\n}",
@@ -78,7 +80,7 @@ test("plain text and code without backticks stay as they are in a message", () =
 
 test("a message has the marks that people mean", () => {
   const types = (text: string) => all(readMessage(text).nodes).map(({ type }) => type);
-  for (const text of ["**src/*.ts**", "**.env** is", "**/api/users** is", "**a_b**"]) assert.ok(types(text).includes("strong"), text);
+  for (const text of ["**src/*.ts**", "**.env** is", "**/api/users** is", "**a_b**", "**Done.** a", "**a()**"]) assert.ok(types(text).includes("strong"), text);
   assert.deepEqual(types("a\n---\nb").filter((type) => type === "heading" || type === "hr"), ["hr"]);
   assert.deepEqual(readMessage("# a").nodes.map(({ type, name }) => [type, name]), [["heading", undefined]]);
   assert.match(readMessage("a\n".repeat(300_000)).problem ?? "", /too long/);

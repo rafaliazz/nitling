@@ -107,13 +107,6 @@ async function openInCode(page, place) {
   await settle(page);
 }
 
-/** Chooses the theme in the settings menu, and closes that menu with the mouse, so that its button gets no ring. */
-async function chooseTheme(page, name) {
-  await page.getByRole("button", { name: "Settings" }).click();
-  await page.getByRole("dialog", { name: "Settings" }).getByRole("button", { name }).click();
-  await page.getByRole("button", { name: "Settings" }).click();
-}
-
 /** Takes the mouse away, and waits until nothing moves or loads any more. */
 async function settle(page) {
   await page.mouse.move(0, 0);
@@ -358,10 +351,15 @@ await shoot(wide, "overview", undefined, [
   { at: wide.locator(`.file-card[data-path="${form}"] .file-header`).getByText("AddressForm.tsx"), number: 6, side: "right" },
   { at: wide.locator(".thread").first().getByText("Question on"), number: 7, side: "right" },
 ]);
-await chooseTheme(wide, "Dark");
+
+// The settings menu. A click closes it, because Escape would give its button a ring.
+const settings = wide.getByRole("button", { name: "Settings" });
+await settings.click();
 await settle(wide);
-await shoot(wide, "page-dark");
-await chooseTheme(wide, "Light");
+const files = await wide.getByText("Files", { exact: true }).boundingBox();
+const filesTop = Math.ceil(files.y);
+await shoot(wide, "settings-menu", { x: 0, y: filesTop, width: 292, height: 900 - filesTop });
+await settings.click();
 await openInCode(wide, `${prefill}/code/${form}`);
 await shoot(wide, "code-tab");
 

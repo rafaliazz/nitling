@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/logo-dark.svg">
-    <img src="docs/logo/logo-light.svg" alt="Nitling" width="224">
-  </picture>
+  <img src="docs/logo/logo.svg" alt="Nitling" width="224">
 </p>
 
 <p align="center"><strong>Leave a nit. A nitling fixes it.</strong></p>
@@ -11,10 +8,7 @@
 
 <p align="center"><sub>A nit is a small remark about code. The nitling is your agent.</sub></p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/page-dark.png">
-  <img src="docs/pictures/page-light.png" alt="The page: branches of three repos on the left, the diff of one branch on the right, with a question and the answer of the agent under a line.">
-</picture>
+![The page: branches of three repos on the left, the diff of one branch on the right, with a question and the answer of the agent under a line.](docs/pictures/page-light.png)
 
 - **All branches that wait for you are on one page**, from all your repos and agents.
 - **Comment on lines, like in a pull request.** The comment goes straight to the agent that made the branch. It changes the

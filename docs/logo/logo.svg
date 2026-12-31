@@ -1,5 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="448" height="144" viewBox="0 0 149.3 48" role="img" aria-label="Nitling">
 <title>Nitling</title>
+<path fill="#fff" stroke="#fff" stroke-width="4.8" d="M16.5 4C25.5 4 30.5 11.5 30.5 20.5C30.5 27.5 27.5 30.5 21.5 30.5H11C5.5 30.5 2.5 27.5 2.5 20.5C2.5 11.5 7.5 4 16.5 4ZM31.5 17.5C40.5 17.5 45.5 24.5 45.5 33.5C45.5 40.5 42.5 44 36.5 44H26C20.5 44 17.5 40.5 17.5 33.5C17.5 24.5 22.5 17.5 31.5 17.5Z"/>
+<g transform="translate(56.3 8.8) scale(.896)" fill="none" stroke="#fff" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round">
+<path transform="translate(2.5)" d="M0 24V0L16 24V0"/>
+<path transform="translate(26)" d="M0 8.5V24"/>
+<path transform="translate(26)" stroke-width="7.4" d="M0 .6V.7"/>
+<path transform="translate(31.8)" d="M3.7 2V19C3.7 22.8 5.6 24.4 9.2 23.8M0 9H9.2"/>
+<path transform="translate(48)" d="M0 0V24"/>
+<path transform="translate(56)" d="M0 8.5V24"/>
+<path transform="translate(56)" stroke-width="7.4" d="M0 .6V.7"/>
+<path transform="translate(64)" d="M0 8.5V24M0 15.6C0 11 2.9 8.5 7 8.5S14 11 14 15.6V24"/>
+<path transform="translate(85.5)" d="M15 16.25A7.5 7.75 0 1 0 0 16.25A7.5 7.75 0 1 0 15 16.25M15 8.5V25C15 29.6 12.2 32 7.6 32C5 32 3 31.4 1.4 30.2"/>
+</g>
 <g fill="none" stroke="#17241f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
 <path fill="#ee8078" stroke="#38434d" stroke-width="2.6" d="M16.5 4C25.5 4 30.5 11.5 30.5 20.5C30.5 27.5 27.5 30.5 21.5 30.5H11C5.5 30.5 2.5 27.5 2.5 20.5C2.5 11.5 7.5 4 16.5 4Z"/>
 <path d="M7.3 15.6h5M16.1 15.6h5"/>

@@ -131,6 +131,11 @@ agent gets your text exactly as you typed it.
 A reply goes out at once. `Close` folds a comment to one line, and `Reopen` undoes that. When the agent says that it is done,
 the comment folds by itself, but not while you write in it or point at it.
 
+**Close everything.** `Close all threads`, above the changes, closes all comments and notes of the branch, also the ones you
+don't see now. Only a comment that you didn't send, and one where you are writing a reply, stay as they are. If some still wait
+for an answer, it asks first: an agent that already works on one doesn't hear that you closed it, and its answer comes in the
+closed comment. `Undo` puts everything back as it was.
+
 **No answer?** Maybe the agent stopped after it got your comment. Click `Reply` and then `Send again`, and the next agent that
 listens gets it. After 5 minutes without an answer, and with nobody listening, the comment shows that button itself.
 

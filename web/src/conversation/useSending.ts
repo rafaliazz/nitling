@@ -112,11 +112,16 @@ export function useSending({ id, diff, threads, unreachable, refresh, setHint }:
     }
   }
 
+  /** Shows threads that you changed. What was said about the comments you sent isn't news any more. */
+  async function refreshThreads() {
+    setSentIds([]);
+    await refresh();
+  }
+
   /** Changes a thread and shows the result at once. */
   const changeOwnThread: ChangeThread = async (thread, action, body) => {
     await changeThread(id, thread, action, body);
-    setSentIds([]);
-    await refresh();
+    await refreshThreads();
   };
 
   return {
@@ -132,5 +137,6 @@ export function useSending({ id, diff, threads, unreachable, refresh, setHint }:
     copyAsText,
     sayLooksGood,
     changeOwnThread,
+    refreshThreads,
   };
 }

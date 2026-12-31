@@ -35,9 +35,10 @@ export function ThreadCard({ thread, lines, note, listening, change }: Props) {
   const shown = messages.filter((message) => message.text);
 
   if (thread !== known) {
+    const isJustClosed = isClosed(thread) && !isClosed(known);
     setKnown(thread);
     if (state !== "done") setOpened("until done");
-    else if (opened === "until done" && !text && !isInUse(id)) setOpened(false);
+    else if ((opened === "until done" || isJustClosed) && !text && !isInUse(id)) setOpened(false);
   }
 
   useEffect(() => {

@@ -227,6 +227,7 @@ export function Review(props: Props) {
         shown={shown}
         problem={problem}
         discussion={discussion}
+        refreshThreads={sending.refreshThreads}
         folding={folding}
         jumps={jumps}
         code={code}

@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/logo-dark.svg">
-    <img src="docs/logo/logo-light.svg" alt="Nitling" width="224">
-  </picture>
+  <img src="docs/logo/logo.svg" alt="Nitling" width="224">
 </p>
 
 <p align="center"><strong>Leave a nit. A nitling fixes it.</strong></p>

@@ -8,6 +8,7 @@ let page;
 let stacked;
 let many;
 let steps;
+let six;
 let answerDiff;
 
 before(async () => {
@@ -189,6 +190,84 @@ test("a comment on a part of the branch doesn't count as a review of all of it",
   await card("b.txt").waitFor();
   assert.equal(await page.locator(".timeline-words").first().textContent(), "All 2 commits");
 });
+
+test("the ends of the timeline are on the first and the last commit that you see", async () => {
+  const step = (number) => `Step ${number}`;
+  six = makeRepo("six", { "0.txt": text("0") });
+  for (const number of [1, 2, 3, 4, 5, 6]) commit(six, { [`${number}.txt`]: text(number) }, step(number));
+  nitling("add", six, "--base", "main");
+  await page.goto(`${address}#six-feat`);
+  await card("6.txt").waitFor();
+
+  await drag(6, 4);
+  assert.equal(await words(), "4 of 6 commits: from “Step 1” to “Step 4”");
+  assert.deepEqual(await seen(), { ends: [1, 4], dots: [1, 2, 3, 4], box: step(4) });
+  await page.mouse.up();
+  await card("5.txt").waitFor({ state: "detached" });
+  assert.equal(await page.locator("main section[data-path]").count(), 4);
+
+  await drag(1, 5);
+  assert.deepEqual(await seen(), { ends: [4, 5], dots: [4, 5], box: step(5) });
+  await page.mouse.up();
+  await page.keyboard.press("ArrowRight");
+  assert.deepEqual(await seen(), { ends: [4, 6], dots: [4, 5, 6], box: step(6) });
+
+  for (const [to, ends] of [[2, [2, 3]], [5, [3, 5]]]) {
+    await page.mouse.click(...(await dot(3)));
+    assert.deepEqual(await seen(), { ends: [3, 3], dots: [3], box: step(3) });
+    await drag(3, to);
+    assert.deepEqual((await seen()).ends, ends);
+    assert.equal((await seen()).box, step(to));
+    await page.mouse.up();
+  }
+});
+
+test("a drag stops when a rebase leaves fewer commits", async () => {
+  await page.getByRole("button", { name: "Show everything" }).click();
+  await page.getByText("All 6 commits").waitFor();
+  git(six, "reset", "-q", "--hard", "HEAD~4");
+  let send;
+  await page.route("**/commits", (route) => (send = () => route.continue()));
+  await page.getByRole("button", { name: "Refresh" }).click();
+  await waitUntil(() => send);
+  await drag(6, 5);
+  await page.unroute("**/commits");
+  send();
+  await page.getByText("All 2 commits").waitFor();
+  await page.mouse.up();
+  assert.deepEqual(await seen(), { ends: [1, 2], dots: [1, 2], box: undefined });
+});
+
+/** The middle of a dot on the timeline. */
+async function dot(number) {
+  const { x, y, width, height } = await page.locator(".timeline-dot").nth(number - 1).boundingBox();
+  return [x + width / 2, y + height / 2];
+}
+
+/** Drags from one dot to another, and doesn't let go yet. */
+async function drag(from, to) {
+  await page.mouse.move(...(await dot(from)));
+  await page.mouse.down();
+  await page.mouse.move(...(await dot(to)), { steps: 3 });
+}
+
+/** What the timeline shows: the dots under both ends, the filled dots, and the commit in the box. */
+function seen() {
+  return page.evaluate(() => {
+    const middle = (part) => part.getBoundingClientRect().x + part.getBoundingClientRect().width / 2;
+    const dots = [...document.querySelectorAll(".timeline-dot")];
+    const under = (end) => dots.findIndex((dot) => Math.abs(middle(dot) - middle(end)) < 1) + 1;
+    return {
+      ends: [...document.querySelectorAll(".timeline-handle")].map(under),
+      dots: dots.flatMap((dot, index) => (dot.matches(".shown") ? [index + 1] : [])),
+      box: document.querySelector(".timeline-hint strong")?.textContent,
+    };
+  });
+}
+
+function words() {
+  return page.locator(".timeline-words").first().textContent();
+}
 
 function inCode(words) {
   return page.locator(".code-tab").getByText(words, { exact: true });

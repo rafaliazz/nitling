@@ -33,7 +33,7 @@ export function PlaceList({ title, places, cutOff, at, choose, close }: Props) {
     list.current!.focus({ preventScroll: true });
     const { width, height } = element.getBoundingClientRect();
     const fitsBelow = at.bottom + height + margin < innerHeight;
-    element.style.left = `${Math.max(margin, Math.min(at.left, document.documentElement.clientWidth - width - margin))}px`;
+    element.style.left = `${Math.max(margin, Math.min(at.left, document.body.clientWidth - width - margin))}px`;
     element.style.top = `${Math.max(margin, fitsBelow ? at.bottom + 4 : at.top - height - 4)}px`;
     return () => {
       element.close();

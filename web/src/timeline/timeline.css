@@ -40,6 +40,7 @@
   position: relative;
   flex-shrink: 0;
   height: 100%;
+  container-type: inline-size;
   cursor: pointer;
   touch-action: none;
   user-select: none;
@@ -55,9 +56,9 @@
 
 .timeline-band {
   position: absolute;
-  top: 16px;
-  height: 16px;
-  background: var(--blue-tint);
+  top: 13px;
+  height: 22px;
+  background: linear-gradient(var(--blue) 0 0) center / 100% 4px no-repeat;
   cursor: grab;
 }
 
@@ -91,45 +92,54 @@
 
 .timeline-handle {
   position: absolute;
-  top: 15px;
-  width: 5px;
-  height: 18px;
-  border-radius: 3px;
-  background: var(--muted);
+  top: 24px;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--blue);
+  transform: translate(-50%, -50%);
   cursor: ew-resize;
+}
+
+.timeline.everything .timeline-handle {
+  background: var(--muted);
+}
+
+/* On the place of a review from before a rebase there is no commit. */
+.timeline-handle.start[aria-valuenow="0"] {
+  border: 3px solid var(--blue);
+  background: var(--page);
 }
 
 .timeline-handle::before {
   content: "";
   position: absolute;
-  inset: -4px -6px -4px 0;
-}
-
-.timeline-handle.start {
-  transform: translateX(-100%);
+  top: calc(50% - 11px);
+  left: calc(50% - var(--inward));
+  width: 24px;
+  height: 24px;
 }
 
 .timeline-handle.start::before {
-  inset: -4px 0 -4px -6px;
+  left: calc(50% + var(--inward) - 24px);
+}
+
+.timeline-handle:not(.one):hover {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 25%, transparent);
 }
 
 .timeline-handle.one {
-  top: 16px;
-  box-sizing: border-box;
   width: 16px;
   height: 16px;
   border: 2px solid var(--blue);
-  border-radius: 50%;
   background: none;
-  transform: translateX(-50%);
 }
 
 .timeline-handle.one::before {
   inset: -4px;
-}
-
-.timeline-handle:not(.one):hover {
-  background: var(--text);
+  width: auto;
+  height: auto;
 }
 
 .timeline-handle:focus-visible {

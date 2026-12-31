@@ -6,7 +6,7 @@ import { ago } from "../conversation/conversation.ts";
 import {
   beforeRebase,
   describeRange,
-  findGaps,
+  findEnds,
   findOldReview,
   keyDelay,
   moveEnd,
@@ -14,7 +14,7 @@ import {
   numberAfterKey,
   rangeBetween,
 } from "./timeline.ts";
-import type { Gaps, Range } from "./timeline.ts";
+import type { Ends, Range } from "./timeline.ts";
 import { Handle } from "./TimelineParts.tsx";
 import { TimelineTrack, useTrack } from "./TimelineTrack.tsx";
 
@@ -29,57 +29,50 @@ type Props = {
   show: (range: Range, delay?: number) => void;
 };
 
-/** The line with two handles, and what you see in words. */
+/** The line with an end on the first and on the last commit that you see, and what you see in words. */
 export function Timeline(props: Props) {
   const { line, range, isLoading, reviews, earlier, review, away, show } = props;
   const { commits, tip } = line;
   const count = commits.length;
-  const chosen = findGaps(line, range);
+  const chosen = findEnds(line, range);
   const oldReview = findOldReview(line, [range.from, earlier?.commit]);
 
-  const choose = (next: Gaps, delay?: number) => {
-    if (next.from !== chosen.from || next.to !== chosen.to) show(rangeBetween(line, next, oldReview), delay);
+  const choose = (next: Ends, delay?: number) => {
+    if (next.first !== chosen.first || next.last !== chosen.last) show(rangeBetween(line, next, oldReview), delay);
   };
-  const track = useTrack({ line, chosen, oldReview, choose });
-  const { gaps, first, place, showCommit } = track;
+  const track = useTrack({ line, chosen, oldReview, review, choose });
+  const { ends, least, place, showCommit } = track;
 
-  const isEverything = gaps.from === 0 && gaps.to === count;
-  const isSince = gaps.to === count && range.from !== undefined && range.from === earlier?.commit;
-  const words = describeRange(line, gaps, earlier, review);
+  const isEverything = ends.first === 1 && ends.last === count;
+  const isSince = ends.last === count && range.from !== undefined && range.from === earlier?.commit;
+  const words = describeRange(line, ends, earlier, review);
 
-  /** Moves a handle with the keys. It loads a moment later, so you can go on. */
+  /** Moves an end with the keys. It loads a moment later, so you can go on. */
   function pressKey(event: KeyboardEvent, grip: "start" | "end") {
-    const wanted = numberAfterKey(event.key, gaps[grip === "start" ? "from" : "to"], first, count);
+    const wanted = numberAfterKey(event.key, ends[grip === "start" ? "first" : "last"], least, count);
     if (wanted === undefined) return;
     event.preventDefault();
-    const next = grip === "start" ? moveStart(gaps, wanted, first) : moveEnd(gaps, wanted, count);
+    const next = grip === "start" ? moveStart(ends, wanted, least) : moveEnd(ends, wanted, count);
     choose(next, keyDelay);
-    showHandle(next, grip);
+    showCommit(grip === "start" ? next.first : next.last);
   }
 
-  /** Shows which commit the handle is on. */
-  function showHandle({ from, to }: Gaps, grip: "start" | "end") {
-    if (grip === "end") showCommit(to);
-    else if (from === beforeRebase) track.setHint({ at: from + 0.5, text: `Since your ${review}, before a rebase` });
-    else showCommit(from + 1);
-  }
-
-  /** One of the two handles. A screen reader hears the commit it is on. */
-  const handle = (grip: "start" | "end", label: string, number: number, least: number, most: number) => (
+  /** One of the two ends. A screen reader hears the commit it is on. */
+  const handle = (grip: "start" | "end", label: string, number: number, lowest: number, highest: number) => (
     <Handle
       grip={grip}
-      left={place(gaps[grip === "start" ? "from" : "to"])}
+      left={place(number)}
       label={label}
       number={number}
-      least={least}
-      most={most}
+      least={lowest}
+      most={highest}
       words={
-        number === 0
+        number === beforeRebase
           ? `Since your ${review}, before a rebase`
           : `${number} of ${count}: ${commits[number - 1].subject}`
       }
       pressKey={(event) => pressKey(event, grip)}
-      show={() => showHandle(gaps, grip)}
+      show={() => showCommit(number)}
       hide={track.hideHint}
     />
   );
@@ -92,10 +85,10 @@ export function Timeline(props: Props) {
         earlier={earlier}
         review={review}
         whatYouSee="Show what changed since"
-        seeReview={(commit, gap) => (gap < count ? () => show({ from: commit, to: tip }) : undefined)}
+        seeReview={(commit, reviewed) => (reviewed < count ? () => show({ from: commit, to: tip }) : undefined)}
       >
-        {handle("start", "First commit to show", gaps.from + 1, first + 1, gaps.to)}
-        {handle("end", "Last commit to show", gaps.to, Math.max(gaps.from, 0) + 1, count)}
+        {handle("start", "First commit to show", ends.first, least, ends.last)}
+        {handle("end", "Last commit to show", ends.last, Math.max(ends.first, 1), count)}
       </TimelineTrack>
       <p className="timeline-words muted" aria-live="polite" title={words}>
         {isLoading && "Loading: "}

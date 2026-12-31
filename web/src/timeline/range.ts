@@ -1,7 +1,7 @@
 /** What the chosen part of the branch means for the rest of the page. */
 
 import type { Branch, ReviewMoment } from "../shared/api.ts";
-import { findGaps, isSingle, keyDelay, moveBoth, rangeBetween } from "./timeline.ts";
+import { findEnds, keyDelay, moveBoth, rangeBetween } from "./timeline.ts";
 import type { Range } from "./timeline.ts";
 import type { LoadedDiff } from "../diff/useDiff.ts";
 
@@ -42,9 +42,9 @@ export function aboutRange(
   /** Goes one commit back or forward, if you look at one commit. */
   function goToCommit(step: 1 | -1) {
     if (!line || !range) return;
-    const gaps = findGaps(line, wanted ?? range);
-    const next = moveBoth(gaps, step, line.commits.length);
-    if (isSingle(gaps) && next.to !== gaps.to) show(rangeBetween(line, next), keyDelay);
+    const ends = findEnds(line, wanted ?? range);
+    const next = moveBoth(ends, step, line.commits.length);
+    if (ends.first === ends.last && next.last !== ends.last) show(rangeBetween(line, next), keyDelay);
   }
 
   return {

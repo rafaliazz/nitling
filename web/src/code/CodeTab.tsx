@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { newComment } from "../conversation/feedback.ts";
 import { askCode } from "../shared/api.ts";
 import type { BranchDiff, CodeFile, Commits, ReviewMoment } from "../shared/api.ts";
 import { CodePage } from "./CodePage.tsx";
@@ -45,6 +46,7 @@ type Opened = { path: string; commit: string; file?: CodeFile; problem?: string 
 
 const noChanges = new Map<string, string>();
 const noLines: QuotedLine[] = [];
+const wholeFile = "Comment on the whole file";
 
 /**
  * When you go to another commit, the file stays as it was until the new version is there,
@@ -121,6 +123,12 @@ export function CodeTab(props: Props) {
   const asPage = canSwitch && choice !== false && !goesToLine;
   const placed = { ...discussion, isNewest: current?.commit === line.tip };
 
+  /** Opens a comment above the code that isn't about a line. */
+  function commentOnFile() {
+    const quote = { view: "code" as const, lines: [], before: [], after: [] };
+    discussion.dispatch({ type: "open", comment: newComment(branch, current!.commit, path, quote) });
+  }
+
   return (
     <section className={showsCode ? "code-tab" : "code-tab away"} inert={!showsCode} aria-label="Code">
       <StillWhile away={!showsCode}>
@@ -159,7 +167,12 @@ export function CodeTab(props: Props) {
         <div className="code-main" data-code-path={path} data-code-commit={current?.commit}>
           <div className="code-header">
             <a className="button" href={`#${branch}`}>← Back to changes</a>
-            <h2>{path && <FilePath path={path} />}</h2>
+            <div className="code-name">
+              <h2 title={path}>{path && <FilePath path={path} />}</h2>
+              {current?.file && (
+                <button className="quiet" aria-label={wholeFile} title={wholeFile} onClick={commentOnFile}>+</button>
+              )}
+            </div>
             {canSwitch && (
               <PageOrSource
                 name={isPicture ? "Picture" : "Page"}

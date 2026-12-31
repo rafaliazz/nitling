@@ -1,7 +1,8 @@
 .review-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 4px 12px;
   min-height: 28px;
   margin-bottom: -8px;
   padding: 0 4px;
@@ -9,9 +10,24 @@
 }
 
 .review-top > .switch,
-.drag-hint,
 .too-narrow {
   margin-left: auto;
+}
+
+/* The first to give way. Without enough room the words go to a second line, and that isn't shown. */
+.drag-hint {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  height: 1lh;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.drag-hint::before {
+  content: "";
+  height: 1lh;
 }
 
 .review-top > :is(.drag-hint, .too-narrow) + :is(.switch, .too-narrow) {
@@ -141,7 +157,9 @@ main.put-away {
 
 .stack-line {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  white-space: nowrap;
 }
 
 .stack-line a {

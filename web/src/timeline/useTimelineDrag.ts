@@ -1,79 +1,70 @@
-/** Dragging on the timeline with the mouse. */
+/** Dragging on the timeline with the mouse or a finger. */
 
 import { useRef, useState } from "react";
 import type { PointerEvent } from "react";
-import { beforeRebase, between, moveBoth, moveEnd, moveStart, stretch } from "./timeline.ts";
-import type { Gaps } from "./timeline.ts";
+import type { Commits } from "../shared/api.ts";
+import { beforeRebase, dragTo, pointAt, stretch } from "./timeline.ts";
+import type { Ends, Grip } from "./timeline.ts";
 
-type Grip = "start" | "end" | "both" | "new" | "one";
-type Drag = { grip: Grip; at: number; x: number; gaps: Gaps; moved: boolean };
+type Drag = { grip: Grip; at: number; x: number; ends: Ends; line: Commits; moved: boolean };
 
 type Props = {
-  gaps: Gaps;
-  first: number;
-  count: number;
+  line: Commits;
+  ends: Ends;
+  least: number;
   isSingle: boolean;
-  choose: (gaps: Gaps) => void;
+  choose: (ends: Ends) => void;
   showCommit: (number: number) => void;
   hideHint: () => void;
 };
 
 const smallestDrag = 4;
-const dotReach = 6;
 
 /**
- * You can drag a handle, the chosen part, or a new part.
- * Nothing is loaded until you let go.
+ * You can drag an end, the chosen part, or a new part.
+ * Nothing is loaded until you let go. A drag stops when the commits change, because the dots move then.
  */
-export function useTimelineDrag({ gaps, first, count, isSingle, choose, showCommit, hideHint }: Props) {
+export function useTimelineDrag({ line, ends, least, isSingle, choose, showCommit, hideHint }: Props) {
   const track = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag>(undefined);
-  const [dragged, setDragged] = useState<Gaps>();
-  const slots = count - first;
-  const isEverything = gaps.from === 0 && gaps.to === count;
+  const [dragged, setDragged] = useState<{ ends: Ends; line: Commits }>();
+  const count = line.commits.length;
+  const lowest = isSingle ? 1 : least;
+  const isEverything = ends.first === 1 && ends.last === count;
 
-  const gapUnder = ({ clientX }: PointerEvent) => {
+  /** Where the mouse is, counted in commits. A whole number is the middle of a dot. */
+  const placeUnder = ({ clientX }: PointerEvent) => {
     const { left, width } = track.current!.getBoundingClientRect();
-    return ((clientX - left) / width) * slots + first;
+    return ((clientX - left) / width) * (count - least + 1) + least - 0.5;
   };
-  const commitUnder = (at: number) => Math.max(1, Math.min(count, Math.ceil(at)));
-
-  /** What would be chosen if you let go here. */
-  function gapsAfter({ grip, at, gaps }: Drag, now: number): Gaps {
-    if (grip === "start") return moveStart(gaps, Math.round(now), first);
-    if (grip === "end") return moveEnd(gaps, Math.round(now), count);
-    if (grip === "both") return moveBoth(gaps, Math.round(now - at), count);
-    return between(commitUnder(grip === "one" ? now : at), commitUnder(now), count);
-  }
-
-  /** A click on a handle, but not on a dot, chooses nothing. */
-  function isBesideDot({ grip, at }: Drag): boolean {
-    if (grip !== "start" && grip !== "end") return false;
-    const slotWidth = track.current!.offsetWidth / slots;
-    const fromDot = Math.abs(at - commitUnder(at) + 0.5) * slotWidth;
-    return fromDot > Math.min(dotReach, slotWidth / 2);
-  }
+  const gripUnder = ({ target }: PointerEvent) => (target as HTMLElement).dataset.grip as Grip | undefined;
+  const after = ({ grip, ends, at }: Drag, now: number) => dragTo(grip, ends, at, now, lowest, count);
 
   /** Finds out what you took hold of. */
   function onPointerDown(event: PointerEvent) {
-    const target = event.target as HTMLElement;
-    if (event.button !== 0 || target.closest("button")) return;
-    const at = gapUnder(event);
-    const isInside = at > gaps.from && at < gaps.to && gaps.from !== beforeRebase && !isEverything;
-    const grip = isSingle ? "one" : ((target.dataset.grip as Grip | undefined) ?? (isInside ? "both" : "new"));
-    drag.current = { grip, at, x: event.clientX, gaps, moved: false };
+    if (event.button !== 0 || (event.target as HTMLElement).closest("button")) return;
+    const at = placeUnder(event);
+    const isInside = at > ends.first && at < ends.last && ends.first !== beforeRebase && !isEverything;
+    const grip = isSingle ? "one" : (gripUnder(event) ?? (isInside ? "both" : "new"));
+    drag.current = { grip, at, x: event.clientX, ends, line, moved: false };
     track.current!.setPointerCapture(event.pointerId);
   }
 
-  /** Shows what you would choose, and the commit under the mouse. */
+  /** Shows what you would choose, and a commit that is in it. Without a drag, the commit under the mouse. */
   function onPointerMove(event: PointerEvent) {
-    const at = gapUnder(event);
+    const at = placeUnder(event);
     const current = drag.current;
+    if (current && current.line !== line) return onPointerCancel();
     if (current) {
-      current.moved ||= Math.abs(event.clientX - current.x) >= smallestDrag;
-      if (current.moved) setDragged(gapsAfter(current, at));
+      const isOnOtherDot = (current.grip === "start" || current.grip === "end") && Math.round(at - current.at) !== 0;
+      current.moved ||= isOnOtherDot || Math.abs(event.clientX - current.x) >= smallestDrag;
+      if (!current.moved) return;
+      const { ends, held } = after(current, at);
+      setDragged({ ends, line });
+      showCommit(held);
+    } else if (!(event.target as HTMLElement).closest("button")) {
+      showCommit(pointAt(gripUnder(event), ends, at, lowest, count));
     }
-    if (current || !(event.target as HTMLElement).closest("button")) showCommit(commitUnder(at));
   }
 
   /** Chooses the part. A click chooses one commit, and Shift+click makes the part longer. */
@@ -82,10 +73,24 @@ export function useTimelineDrag({ gaps, first, count, isSingle, choose, showComm
     if (!current) return;
     drag.current = undefined;
     setDragged(undefined);
-    if (current.moved) return choose(gapsAfter(current, gapUnder(event)));
-    if (isBesideDot(current)) return;
-    const commit = commitUnder(current.at);
-    choose(event.shiftKey && !isSingle ? stretch(current.gaps, commit) : between(commit, commit, count));
+    if (current.line !== line) return;
+    if (current.moved) {
+      const { ends, held } = after(current, placeUnder(event));
+      choose(ends);
+      if (current.grip === "start" || current.grip === "end") focusEnd(ends, held, current.grip);
+      return;
+    }
+    const number = pointAt(current.grip, current.ends, current.at, lowest, count);
+    if (event.shiftKey && !isSingle) choose(stretch(current.ends, number));
+    else choose({ first: number, last: number === beforeRebase ? count : number });
+    showCommit(number);
+  }
+
+  /** Gives the keyboard the end that you let go, also when it went past the other one. */
+  function focusEnd({ first, last }: Ends, held: number, grip: Grip) {
+    const now = first === last ? grip : held === first ? "start" : "end";
+    track.current!.querySelector<HTMLElement>(`[data-grip=${now}]`)?.focus({ preventScroll: true });
+    showCommit(held);
   }
 
   /** Forgets the drag when the browser stops it. */
@@ -102,7 +107,7 @@ export function useTimelineDrag({ gaps, first, count, isSingle, choose, showComm
 
   return {
     track,
-    dragged,
+    dragged: dragged?.line === line ? dragged.ends : undefined,
     onTrack: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onPointerLeave },
   };
 }

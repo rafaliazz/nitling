@@ -3,6 +3,7 @@
 import { getSharedHighlighter } from "@pierre/diffs";
 import type { SupportedLanguages, ThemedToken } from "@pierre/diffs";
 import { Fragment, useEffect, useRef, useState } from "react";
+import { codeThemes } from "../shared/codeThemes.ts";
 
 const mostColoured = 50_000;
 
@@ -44,11 +45,10 @@ export function ColouredCode({ text, info }: { text: string; info: string }) {
 
 /** Colors the code with the same themes as the diff. */
 async function colour(code: string, language: string): Promise<ThemedToken[][]> {
-  const themes = { light: "pierre-light", dark: "pierre-dark" } as const;
   const highlighter = await getSharedHighlighter({
-    themes: Object.values(themes),
+    themes: Object.values(codeThemes),
     langs: [language as SupportedLanguages],
   });
-  const options = { lang: language, themes, defaultColor: "light-dark()", tokenizeMaxLineLength: 1000 };
+  const options = { lang: language, themes: codeThemes, defaultColor: "light-dark()", tokenizeMaxLineLength: 1000 };
   return highlighter.codeToTokens(code, options).tokens;
 }

@@ -85,6 +85,12 @@ export function dragTo(grip: Grip, ends: Ends, from: number, to: number, least: 
   return { ends: between(grip === "one" ? now : clamp(Math.round(from), least, count), now), held: now };
 }
 
+/** The commit that you point at. An end names its own commit, also when the mouse is a few commits beside it. */
+export function pointAt(grip: Grip | undefined, ends: Ends, at: number, least: number, count: number): number {
+  if (grip === "start") return ends.first;
+  return grip === "end" ? ends.last : clamp(Math.round(at), least, count);
+}
+
 /** Makes the part longer, so that this commit is in it. */
 export function stretch({ first, last }: Ends, commit: number): Ends {
   return { first: Math.min(first, commit), last: Math.max(last, commit) };

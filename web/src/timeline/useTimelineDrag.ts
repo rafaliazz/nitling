@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import type { PointerEvent } from "react";
 import type { Commits } from "../shared/api.ts";
-import { beforeRebase, dragTo, stretch } from "./timeline.ts";
+import { beforeRebase, dragTo, pointAt, stretch } from "./timeline.ts";
 import type { Ends, Grip } from "./timeline.ts";
 
 type Drag = { grip: Grip; at: number; x: number; ends: Ends; line: Commits; moved: boolean };
@@ -37,16 +37,15 @@ export function useTimelineDrag({ line, ends, least, isSingle, choose, showCommi
     const { left, width } = track.current!.getBoundingClientRect();
     return ((clientX - left) / width) * (count - least + 1) + least - 0.5;
   };
-  const numberUnder = (at: number) => Math.max(lowest, Math.min(count, Math.round(at)));
+  const gripUnder = ({ target }: PointerEvent) => (target as HTMLElement).dataset.grip as Grip | undefined;
   const after = ({ grip, ends, at }: Drag, now: number) => dragTo(grip, ends, at, now, lowest, count);
 
   /** Finds out what you took hold of. */
   function onPointerDown(event: PointerEvent) {
-    const target = event.target as HTMLElement;
-    if (event.button !== 0 || target.closest("button")) return;
+    if (event.button !== 0 || (event.target as HTMLElement).closest("button")) return;
     const at = placeUnder(event);
     const isInside = at > ends.first && at < ends.last && ends.first !== beforeRebase && !isEverything;
-    const grip = isSingle ? "one" : ((target.dataset.grip as Grip | undefined) ?? (isInside ? "both" : "new"));
+    const grip = isSingle ? "one" : (gripUnder(event) ?? (isInside ? "both" : "new"));
     drag.current = { grip, at, x: event.clientX, ends, line, moved: false };
     track.current!.setPointerCapture(event.pointerId);
   }
@@ -57,12 +56,15 @@ export function useTimelineDrag({ line, ends, least, isSingle, choose, showCommi
     const current = drag.current;
     if (current && current.line !== line) return onPointerCancel();
     if (current) {
-      current.moved ||= Math.abs(event.clientX - current.x) >= smallestDrag;
+      const isOnOtherDot = (current.grip === "start" || current.grip === "end") && Math.round(at - current.at) !== 0;
+      current.moved ||= isOnOtherDot || Math.abs(event.clientX - current.x) >= smallestDrag;
       if (!current.moved) return;
       const { ends, held } = after(current, at);
       setDragged({ ends, line });
       showCommit(held);
-    } else if (!(event.target as HTMLElement).closest("button")) showCommit(numberUnder(at));
+    } else if (!(event.target as HTMLElement).closest("button")) {
+      showCommit(pointAt(gripUnder(event), ends, at, lowest, count));
+    }
   }
 
   /** Chooses the part. A click chooses one commit, and Shift+click makes the part longer. */
@@ -78,7 +80,7 @@ export function useTimelineDrag({ line, ends, least, isSingle, choose, showCommi
       if (current.grip === "start" || current.grip === "end") focusEnd(ends, held, current.grip);
       return;
     }
-    const number = numberUnder(current.at);
+    const number = pointAt(current.grip, current.ends, current.at, lowest, count);
     if (event.shiftKey && !isSingle) choose(stretch(current.ends, number));
     else choose({ first: number, last: number === beforeRebase ? count : number });
     showCommit(number);

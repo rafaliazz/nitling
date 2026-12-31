@@ -3,7 +3,7 @@ import { test } from "node:test";
 import type { LoadedDiff } from "../diff/useDiff.ts";
 import type { Branch, Commits, ReviewMoment } from "../shared/api.ts";
 import { aboutRange } from "./range.ts";
-import { between, dragTo, findEnds, moveBoth, moveEnd, moveStart, rangeBetween } from "./timeline.ts";
+import { between, dragTo, findEnds, moveBoth, moveEnd, moveStart, pointAt, rangeBetween } from "./timeline.ts";
 import type { Grip, Range } from "./timeline.ts";
 
 const commits = ["a", "b", "c"].map((hash) => ({ hash, at: 0, subject: hash, lines: null }));
@@ -66,6 +66,13 @@ test("the box names a commit that you would see, also when the mouse is beside t
       assert.ok(first <= held && held <= last && first >= 1 && last <= 9, `${grip} to ${to}`);
     }
   }
+});
+
+test("an end is its own commit, also when the mouse is beside it on a long branch", () => {
+  const ends = { first: 1, last: 150 };
+  assert.equal(pointAt("end", ends, 154, 1, 200), 150);
+  assert.equal(pointAt("start", ends, 4, 1, 200), 1);
+  assert.equal(pointAt("new", ends, 154.4, 1, 200), 154);
 });
 
 test("the keys stop at the other end and at the ends of the line", () => {

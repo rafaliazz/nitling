@@ -56,8 +56,16 @@ claude plugin uninstall nitling@nitling-local
 claude plugin marketplace remove nitling-local
 ```
 
-Then run `nitling stop`, close your agent sessions, and delete the folder of the program. Your comments are
-[in another folder](using.md#your-data) and stay.
+Then close your agent sessions, stop the page, and delete the folder of the program:
+
+| System | Stop the page | Delete this folder |
+|---|---|---|
+| Windows, in PowerShell | `& "$env:LOCALAPPDATA\Programs\nitling\nitling.exe" stop` | `%LOCALAPPDATA%\Programs\nitling` |
+| Linux and macOS | `~/.local/lib/nitling/nitling stop` | `~/.local/lib/nitling` |
+
+Your comments are [in another folder](using.md#your-data) and stay. Claude Code itself keeps its copy of the plugin in
+`~/.claude/plugins/cache/nitling-local`, a note in `~/.claude.json` that you removed it, and backups of that file in
+`~/.claude/backups`.
 
 ### The plugin with a program in another place
 

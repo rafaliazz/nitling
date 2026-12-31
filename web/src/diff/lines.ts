@@ -118,6 +118,9 @@ export function isChangeHidden(diff: FileDiffMetadata, { old, new: added }: Quot
   return old !== null && added !== null && diff.deletionLines[old - 1] !== diff.additionLines[added - 1];
 }
 
+/** The `+` beside a line. It is made as wide as the room between the number and the code. */
+export const plusStyle = "[data-utility-button] { width: 2ch; margin-right: -1ch; }";
+
 /** The style for the lines that you just chose. */
 export function highlightStyle(lines: QuotedLine[]): string {
   if (lines.length === 0) return "";

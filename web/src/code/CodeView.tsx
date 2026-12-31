@@ -8,7 +8,8 @@ import type { RefObject } from "react";
 import type { ChangedFile } from "../shared/api.ts";
 import { newComment } from "../conversation/feedback.ts";
 import { parseFile } from "../diff/parsedFiles.ts";
-import { allLines, highlightStyle, linesOfFile, markedLines, quoteInFile, withoutLastLineEnd } from "../diff/lines.ts";
+import { allLines, highlightStyle, linesOfFile, markedLines, plusStyle } from "../diff/lines.ts";
+import { quoteInFile, withoutLastLineEnd } from "../diff/lines.ts";
 import type { Quote, QuotedLine } from "../diff/lines.ts";
 import type { Visit } from "../navigation/place.ts";
 import { findPlacesInFile } from "../conversation/placement.ts";
@@ -70,7 +71,7 @@ export function CodeView({ text, commit, isCurrent, place, spot, change, discuss
       theme: { light: "pierre-light", dark: "pierre-dark" },
       themeType: theme,
       disableFileHeader: true,
-      unsafeCSS: marks + highlightStyle(highlighted),
+      unsafeCSS: plusStyle + marks + highlightStyle(highlighted),
       enableLineSelection: true,
       enableGutterUtility: true,
       onGutterUtilityClick: () => {},

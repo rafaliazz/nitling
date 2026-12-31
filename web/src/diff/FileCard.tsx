@@ -9,7 +9,7 @@ import type { ChangedFile } from "../shared/api.ts";
 import { newComment } from "../conversation/feedback.ts";
 import { HiddenCharacters } from "./HiddenCharacters.tsx";
 import { keepLevel } from "./level.ts";
-import { allLines, highlightStyle, jumpStyle, markedLines, placeBelow, quoteBetween } from "./lines.ts";
+import { allLines, highlightStyle, jumpStyle, markedLines, placeBelow, plusStyle, quoteBetween } from "./lines.ts";
 import type { QuotedLine, View } from "./lines.ts";
 import { MovedLines, markMoved } from "./MovedLines.tsx";
 import { describeCounts, movedStyle } from "./movedNotes.ts";
@@ -149,6 +149,7 @@ export function FileCard({
       themeType: theme,
       disableFileHeader: true,
       unsafeCSS:
+        plusStyle +
         (rewritten ? rewrittenStyle : "") +
         highlightStyle(highlighted) +
         jumpStyle(jumpedLines) +

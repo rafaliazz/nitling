@@ -61,8 +61,8 @@ you let go:
 
 <img src="pictures/timeline-drag.png" width="828" alt="A moving picture: the mouse drags the right end of the timeline to the left, and then the left end to the right. The ends and the dots between them are blue, and the diff below changes to only those commits.">
 
-You can also drag the blue line to move both ends, or drag over other dots to choose those. If you drag an end past the other
-one, it goes on from there.
+You can also drag over some dots to choose those. When you see only a part, drag its blue line to move both ends. If you drag an
+end past the other one, it goes on from there.
 
 **See one commit.** Click its dot. Then `,` and `.` go to the earlier and the later one, so you can read the branch step by
 step, in the order in which the agent wrote it:

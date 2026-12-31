@@ -62,8 +62,8 @@
   cursor: grab;
 }
 
+/* When you see everything there is no part to move: a drag on the line chooses a new one. */
 .timeline.everything .timeline-band {
-  background: none;
   cursor: pointer;
 }
 
@@ -85,11 +85,6 @@
   background: var(--blue);
 }
 
-.timeline.everything .timeline-dot {
-  border-color: var(--muted);
-  background: var(--muted);
-}
-
 .timeline-handle {
   position: absolute;
   top: 24px;
@@ -100,10 +95,6 @@
   background: var(--blue);
   transform: translate(-50%, -50%);
   cursor: ew-resize;
-}
-
-.timeline.everything .timeline-handle {
-  background: var(--muted);
 }
 
 /* On the place of a review from before a rebase there is no commit. */

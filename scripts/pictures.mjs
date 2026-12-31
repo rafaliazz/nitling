@@ -187,15 +187,14 @@ async function dragTimeline() {
       mouse.style = `position: fixed; left: ${x}px; top: ${y}px; z-index: 99; pointer-events: none`;
       mouse.innerHTML = '<svg width="20" height="24"><path d="M1 1v17l4.5-4 3 7 3-1.3-3-7h6z" fill="#fff" stroke="#000" stroke-width="1.3"/></svg>';
     }, [x, y]);
-  const drag = async (handle, numbers, inward) => {
+  const drag = async (handle, numbers) => {
     const start = await middle(handle);
     await page.mouse.move(start.x, start.y);
     await drawMouse(start);
     await film(700);
     await page.mouse.down();
     for (const number of numbers) {
-      const [left, right] = [await middle(dot(number)), await middle(dot(number + 1))];
-      const at = { x: (left.x + right.x) / 2 + inward, y: start.y };
+      const at = { x: (await middle(dot(number))).x, y: start.y };
       await page.mouse.move(at.x, at.y);
       await drawMouse(at);
       await film(220);
@@ -205,8 +204,8 @@ async function dragTimeline() {
     await film(1500);
   };
   await film(900);
-  await drag(handles.last(), [8, 7, 6, 5, 4], -2);
-  await drag(handles.first(), [1, 2], 2);
+  await drag(handles.last(), [8, 7, 6, 5, 4]);
+  await drag(handles.first(), [2, 3]);
   frames.at(-1).time = 3000;
   await page.evaluate(() => document.querySelector("#picture-mouse").remove());
   return frames;

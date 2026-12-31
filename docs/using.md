@@ -276,6 +276,7 @@ nitling note <id> [--file <path> --line <n> or <n>-<m>]
 nitling remove <id>
 nitling mcp
 nitling --version
+nitling --help
 ```
 
 You need three of them yourself. `setup` [installs or updates Nitling](../README.md#get-it). `serve` starts the page by hand;

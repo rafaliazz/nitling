@@ -31,6 +31,7 @@ const USAGE: &str = "Usage:
   nitling remove <id>
   nitling mcp
   nitling --version
+  nitling --help
 Put --data-dir <folder> before the command to use another data folder.";
 
 /// Finds the data folder and runs the command. Nitling uses `start` and `--by-itself` itself.
@@ -42,6 +43,11 @@ fn main() -> ExitCode {
         ["--data-dir", folder, rest @ ..] => (absolute(folder.as_ref()), rest),
         all => (data_dir(), all),
     };
+
+    if arguments.iter().any(|word| ["--help", "-h"].contains(word)) {
+        print_line(USAGE);
+        return ExitCode::SUCCESS;
+    }
 
     let result = match arguments {
         ["serve"] => data_dir.and_then(|folder| serve(folder, None)),

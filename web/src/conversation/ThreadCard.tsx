@@ -19,11 +19,15 @@ type Props = { thread: Thread; lines: QuotedLine[]; note?: ReactNode; listening:
 
 const names = { change: "Comment", question: "Question", note: "Note" };
 
-/** A comment that is done folds to one line, but not while you use it. */
+/**
+ * A comment that is done folds to one line, but not while you use it.
+ * The answer to a question is what you asked for, so that stays open until you fold or close it.
+ */
 export function ThreadCard({ thread, lines, note, listening, change }: Props) {
   const { id, kind, path, state, messages } = thread;
+  const folds = state === "done" && (kind !== "question" || isClosed(thread));
   const [known, setKnown] = useState(thread);
-  const [opened, setOpened] = useState<boolean | "until done">(state === "done" ? isTypingIn(id) : "until done");
+  const [opened, setOpened] = useState<boolean | "until done">(folds ? isTypingIn(id) : "until done");
   const [answering, setAnswering] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
@@ -37,8 +41,8 @@ export function ThreadCard({ thread, lines, note, listening, change }: Props) {
   if (thread !== known) {
     const isJustClosed = isClosed(thread) && !isClosed(known);
     setKnown(thread);
-    if (state !== "done") setOpened("until done");
-    else if ((opened === "until done" || isJustClosed) && !text && !isInUse(id)) setOpened(false);
+    if (state !== "done" || (!folds && messages.length > known.messages.length)) setOpened("until done");
+    else if (folds && (opened === "until done" || isJustClosed) && !text && !isInUse(id)) setOpened(false);
   }
 
   useEffect(() => {

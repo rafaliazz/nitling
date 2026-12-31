@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
-import { address, commit, makeRepo, nitling, openPage, startServer, writeNote } from "./setup.mjs";
+import { address, commit, makeRepo, nitling, openPage, reply, startServer, writeNote } from "./setup.mjs";
 
 let page;
 let above;
@@ -64,6 +64,27 @@ test("Send again appears while you are still in the box after Ctrl+Enter", async
   nitling("wait", "app-feat");
   await thread(typing).getByRole("button", { name: "Send again" }).waitFor();
   assert.ok(await box(typing).evaluate((field) => field === document.activeElement));
+});
+
+test("the answer to a question stays open until you close it, also when the agent is done", async () => {
+  await page.locator('[data-path="new.txt"] [data-column-number="120"]').click();
+  await page.keyboard.type("Why 120?");
+  await page.getByRole("radio", { name: "Question" }).click();
+  await page.keyboard.press("Control+Enter");
+  await page.getByText("Not sent yet").waitFor();
+  await page.keyboard.press("Control+Shift+Enter");
+  await page.getByText("Saved your comment.").waitFor();
+  const received = JSON.parse(nitling("wait", "--json", "app-feat"));
+  const question = received.branches[0].comments.find(({ kind }) => kind === "question").thread;
+  await page.locator(".top-bar h1").hover();
+  reply(question, "It is the last one.", "--done");
+  await thread(question).getByText("Done", { exact: true }).waitFor();
+  assert.equal(await folded(question).count(), 0);
+  await page.reload();
+  await thread(question).getByText("Done", { exact: true }).waitFor();
+  assert.equal(await folded(question).count(), 0);
+  await thread(question).getByRole("button", { name: "Close" }).click();
+  await folded(question).waitFor();
 });
 
 test("a comment that was picked up long ago says so when nobody listens", async () => {

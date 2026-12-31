@@ -1,7 +1,7 @@
 /** Reads a Markdown file into parts that know which lines they are, and a message into the same parts. */
 
 import MarkdownIt from "markdown-it";
-import type { StateCore, StateInline, Token } from "markdown-it";
+import type { StateBlock, StateCore, StateInline, Token } from "markdown-it";
 import { readLink } from "./links.ts";
 
 export type Lines = { first: number; last: number };
@@ -43,7 +43,9 @@ const plainMarks = /\*(?=\.\w)|(?<=\/)\*(?!\*)|(?<=\/)\*\*(?=\/)|(?<=\w)\*+(?=\w
 const messageReader = new MarkdownIt({ linkify: true });
 messageReader.linkify.set({ fuzzyLink: false, fuzzyEmail: false });
 messageReader.validateLink = (address) => readLink(address)?.to === "web";
-messageReader.disable(["code", "lheading", "escape", "entity", "newline"]);
+messageReader.disable(["lheading", "escape", "entity", "newline"]);
+const [readIndented] = new MarkdownIt("zero").enable("code").block.ruler.getRules("");
+messageReader.block.ruler.at("code", readIndentedCode);
 messageReader.inline.ruler.before("emphasis", "plain_marks", keepPlainMarks);
 messageReader.core.ruler.after("block", "first_spaces", keepFirstSpaces);
 
@@ -213,6 +215,20 @@ function findParts(nodes: Node[]): Lines[] {
 /** Every line ends with only a line feed. */
 function withPlainLineEnds(text: string): string {
   return text.replace(/^\ufeff/, "").replace(/\r\n/g, "\n").replace(/\r/g, " ");
+}
+
+/**
+ * Four spaces make a block of code, but only between blank lines and below a line that isn't indented too.
+ * Otherwise it is the middle of code without backticks, and that has to stay together.
+ */
+function readIndentedCode(state: StateBlock, start: number, end: number, silent: boolean): boolean {
+  const isIndented = (line: number) => state.sCount[line] - state.blkIndent >= 4;
+  let above = start - 1;
+  while (above >= 0 && state.isEmpty(above)) above -= 1;
+  if (!isIndented(start) || (above >= 0 && isIndented(above))) return false;
+  let below = start;
+  while (below < end && (state.isEmpty(below) || isIndented(below))) below += 1;
+  return (below === end || state.isEmpty(below - 1)) && readIndented(state, start, end, silent);
 }
 
 /** Leaves these marks as text, before the parser makes bold or italic of them. */

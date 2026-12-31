@@ -129,7 +129,8 @@ agent gets your text exactly as you typed it.
 <img src="pictures/comment-and-answer.png" width="828" alt="The question on line 10, and under it the answer of the agent: an address that misses a part isn't used any more, and the form starts empty.">
 
 A reply goes out at once. `Close` folds a comment to one line, and `Reopen` undoes that. When the agent says that it is done,
-the comment folds by itself, but not while you write in it or point at it.
+the comment folds by itself, but not while you write in it or point at it. The answer to a question stays open until you fold or
+close it.
 
 **Close everything.** `Close all threads`, above the changes, closes all comments and notes of the branch, also the ones you
 don't see now. Only a comment that you didn't send, and one where you are writing a reply, stay as they are. If some still wait
@@ -288,6 +289,7 @@ nitling note <id> [--file <path> --line <n> or <n>-<m>]
 nitling remove <id>
 nitling mcp
 nitling --version
+nitling --help
 ```
 
 You need three of them yourself. `setup` [installs or updates Nitling](../README.md#get-it). `serve` starts the page by hand;

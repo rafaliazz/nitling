@@ -27,6 +27,7 @@ import type { Discussion } from "../conversation/placedQuotes.tsx";
 import { canBePage, chooseAsPage, LoadedPage, loadPage, PageOrSource, useAsPage } from "../markdown/PageOrSource.tsx";
 import { findPart, lineAt } from "../markdown/readingPlace.ts";
 import type { Theme } from "../app/theme.ts";
+import { codeThemes } from "../shared/codeThemes.ts";
 
 type Props = Discussion & {
   file: ChangedFile;
@@ -145,7 +146,7 @@ export function FileCard({
   const options = useMemo<FileDiffOptions<string, undefined>>(
     () => ({
       diffStyle: isSideBySide ? "split" : "unified",
-      theme: { light: "pierre-light", dark: "pierre-dark" },
+      theme: codeThemes,
       themeType: theme,
       disableFileHeader: true,
       unsafeCSS:

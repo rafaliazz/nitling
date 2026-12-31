@@ -16,6 +16,7 @@ import { findPlacesInFile } from "../conversation/placement.ts";
 import { usePlacedQuotes } from "../conversation/placedQuotes.tsx";
 import type { Discussion } from "../conversation/placedQuotes.tsx";
 import type { Theme } from "../app/theme.ts";
+import { codeThemes } from "../shared/codeThemes.ts";
 
 const changedStyle = "{ box-shadow: inset 4px 0 light-dark(#18794e, #4cc38a); }";
 const removedStyle = "{ box-shadow: inset 0 3px light-dark(#c62a2f, #ff7b80); }";
@@ -68,7 +69,7 @@ export function CodeView({ text, commit, isCurrent, place, spot, change, discuss
   }, [change]);
   const options = useMemo(
     () => ({
-      theme: { light: "pierre-light", dark: "pierre-dark" },
+      theme: codeThemes,
       themeType: theme,
       disableFileHeader: true,
       unsafeCSS: plusStyle + marks + highlightStyle(highlighted),

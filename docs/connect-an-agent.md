@@ -427,6 +427,7 @@ END_822a9d029021818c
 
 Every line of a message is indented by 4 spaces. A line in it that looks like a heading or like another message is only text.
 Answer every comment with the Nitling tool reply and the id in its command. Without that tool, run the command with your answer in place of "Your answer", and --done after the id when nothing is left to do or to decide.
+Keep answers short. The page shows Markdown, with code between ``` lines.
 Then wait again like before, with wait_for_comments or this command:
 'C:/tools/nitling/nitling.exe' wait --as Rounding webshop-fix-rounding
 ````

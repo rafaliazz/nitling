@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
-import { address, commit, makeRepo, nitling, openPage, startServer } from "./setup.mjs";
+import { address, commit, git, makeRepo, nitling, openPage, startServer } from "./setup.mjs";
 
 const names = Array.from({ length: 12 }, (_, index) => `file${index}.txt`);
 let page;
@@ -99,6 +99,31 @@ test("everything fits at 200% zoom on a small laptop, in Changes and in Code", a
   await page.keyboard.press("?");
   const { y, height } = await page.locator("dialog").boundingBox();
   assert.ok(y + height <= 384);
+});
+
+test("the row of a stack stays one line, and its hint goes away first", async () => {
+  const repo = makeRepo("stack", { "a.txt": "one\n" });
+  for (const [name, below] of [["feat", "main"], ["second", "feat"], ["third", "second"]]) {
+    if (name !== "feat") git(repo, "switch", "-q", "-c", name);
+    commit(repo, { "a.txt": `${name}\n` }, name);
+    nitling("add", repo, "--base", below);
+  }
+  await page.setViewportSize({ width: 1500, height: 800 });
+  await page.goto(`${address}#stack-second`);
+  await page.getByText("2 of 3 in this stack").waitFor();
+  const hint = page.locator(".drag-hint");
+  await hint.waitFor();
+  const isShown = () =>
+    hint.evaluate((box) => {
+      const words = document.createRange();
+      words.selectNodeContents(box);
+      return words.getBoundingClientRect().top < box.getBoundingClientRect().bottom;
+    });
+  assert.ok(await isShown());
+  await page.setViewportSize({ width: 1120, height: 800 });
+  assert.equal(await isShown(), false);
+  assert.equal(await sizeOf(".review-top", "height"), 28);
+  assert.ok((await sizeOf(".stack-line", "height")) < 28);
 });
 
 async function openAgain() {

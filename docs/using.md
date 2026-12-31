@@ -41,12 +41,13 @@ again: you want to see what the agent did with your comments. That is what the t
 
 This is the branch when you sent your comments:
 
-<img src="pictures/timeline-parts.png" width="828" alt="The timeline above the diff: a line with six dots, a small bar at both ends, and a speech bubble above the last dot. Beside it: All 6 commits.">
+<img src="pictures/timeline-parts.png" width="828" alt="The timeline above the diff: a line with six dots, of which the first and the last are larger, and a speech bubble after the last dot. Beside it: All 6 commits.">
 
-1. **The two ends.** You see the changes between them.
+1. **The two ends** are the larger dots, on the first and the last commit that you see. You see the changes of those two and of
+   all commits between them.
 2. **A dot is a commit**, the oldest on the left. Point at it for its name, its time and how many lines it changed.
 3. **A mark is a review of yours.** A speech bubble means that you sent comments here, a check mark that you said it looks
-   good.
+   good. It stands after the last commit that was there then.
 
 **See only what is new.** The agent answers and makes three more commits. The page says "New commits". Press `Refresh`, and it
 starts with what changed since your last review:
@@ -55,18 +56,21 @@ starts with what changed since your last review:
 
 `Show everything` goes back to the whole branch, and `Since last review` returns here. The key `s` does both.
 
-**See a few commits.** Drag the two ends. The page loads the changes when you let go:
+**See a few commits.** Drag an end to another dot. A small box names the commit it is on, and the page loads the changes when
+you let go:
 
-<img src="pictures/timeline-drag.png" width="828" alt="A moving picture: the mouse drags the right end of the timeline to the left, and then the left end to the right. The dots between the ends are blue, and the diff below changes to only those commits.">
+<img src="pictures/timeline-drag.png" width="828" alt="A moving picture: the mouse drags the right end of the timeline to the left, and then the left end to the right. The ends and the dots between them are blue, and the diff below changes to only those commits.">
 
-You can also drag the blue part to move both ends, or drag over other dots to choose those.
+You can also drag the blue line to move both ends, or drag over other dots to choose those. If you drag an end past the other
+one, it goes on from there.
 
 **See one commit.** Click its dot. Then `,` and `.` go to the earlier and the later one, so you can read the branch step by
 step, in the order in which the agent wrote it:
 
-<img src="pictures/timeline-one.png" width="828" alt="The eighth dot is blue, with an end on both sides. A small box under it says: Add a button to use another address, 26 min ago, 6 lines added and 1 removed. The diff has only that commit.">
+<img src="pictures/timeline-one.png" width="828" alt="The eighth dot is large and blue, the others are hollow. A small box under it says: Add a button to use another address, 26 min ago, 6 lines added and 1 removed. The diff has only that commit.">
 
-`Shift`+click on another dot adds all commits up to that one.
+Both ends are on that dot now. Drag it to the left to add older commits, or to the right for newer ones. `Shift`+click on
+another dot adds all commits up to that one.
 
 **See what changed since an older review.** Click its mark.
 
@@ -74,8 +78,8 @@ Good to know:
 
 - Send your comments while you see everything, or everything since your last review. If you only see a part, your comments
   arrive too, but there is no mark: you didn't look at the rest. `Looks good` is off then, for the same reason.
-- If the agent rebased the branch, your last review gets its own place at the start of the line. Changes that came from the
-  base are left out.
+- If the agent rebased the branch, your last review gets its own place at the start of the line. An end there is hollow, because
+  that commit isn't on the branch any more. Changes that came from the base are left out.
 
 ### In Code
 
@@ -214,7 +218,7 @@ themselves. The changes don't, so nothing moves while you read: they wait until 
 
 Nothing left to say? `Looks good` tells the agent that the code is fine. The timeline gets a green check mark:
 
-<img src="pictures/looks-good.png" width="828" alt="The green creature looks happy. The words beside it: You said it looks good. This isn't approval to push. The timeline has a check mark above the last commit.">
+<img src="pictures/looks-good.png" width="828" alt="The green creature looks happy. The words beside it: You said it looks good. This isn't approval to push. The timeline has a check mark after the last commit.">
 
 It isn't approval to push. If the agent makes more commits, the page starts with what changed since then.
 

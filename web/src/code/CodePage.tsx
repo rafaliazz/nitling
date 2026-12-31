@@ -9,7 +9,7 @@ import type { Discussion } from "../conversation/placedQuotes.tsx";
 import { HiddenCharacters } from "../diff/HiddenCharacters.tsx";
 import { allLines, linesOfFile, markedLines, quoteInFile } from "../diff/lines.ts";
 import { parseFile } from "../diff/parsedFiles.ts";
-import { LoadedPage } from "../markdown/PageOrSource.tsx";
+import { SafePage } from "../markdown/PageOrSource.tsx";
 import { findPart, lineAt } from "../markdown/readingPlace.ts";
 import type { Theme } from "../app/theme.ts";
 import type { Visit } from "../navigation/place.ts";
@@ -58,7 +58,7 @@ export function CodePage({ text, commit, place, spot, change, discussion, theme,
   return (
     <div className="code-view">
       {change && <HiddenCharacters file={change} />}
-      <LoadedPage
+      <SafePage
         text={text}
         branch={branch}
         commit={commit}

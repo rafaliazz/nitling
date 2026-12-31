@@ -24,7 +24,7 @@ import { useWhenNear } from "./SideBySide.tsx";
 import { hidesEverything, hidesWhitespace, originalOf } from "./whitespace.ts";
 import { usePlacedQuotes } from "../conversation/placedQuotes.tsx";
 import type { Discussion } from "../conversation/placedQuotes.tsx";
-import { canBePage, chooseAsPage, LoadedPage, loadPage, PageOrSource, useAsPage } from "../markdown/PageOrSource.tsx";
+import { canBePage, chooseAsPage, PageOrSource, SafePage, useAsPage } from "../markdown/PageOrSource.tsx";
 import { findPart, lineAt } from "../markdown/readingPlace.ts";
 import type { Theme } from "../app/theme.ts";
 import { codeThemes } from "../shared/codeThemes.ts";
@@ -104,8 +104,7 @@ export function FileCard({
   const marked = useMemo(() => (diff && asPage ? markedLines(allLines(diff)) : undefined), [diff, asPage]);
 
   /** Changes between the diff and the page, and keeps the lines you read in place. */
-  async function switchTo(asPage: boolean) {
-    if (asPage) await loadPage().catch(() => {});
+  function switchTo(asPage: boolean) {
     const { top, height } = card.current!.querySelector(".file-header")!.getBoundingClientRect();
     const isReading = card.current!.getBoundingClientRect().top < top - height;
     const line = lineOnScreen(card.current!, top + height);
@@ -214,7 +213,7 @@ export function FileCard({
       </div>
       <HiddenCharacters file={file} />
       {asPage && (
-        <LoadedPage
+        <SafePage
           text={file.newText!}
           branch={branch}
           commit={commit}

@@ -1,14 +1,13 @@
 /** Chooses between the page and the source of a Markdown file, or the picture and the source of an SVG. */
 
-import { useEffect, useState, useSyncExternalStore } from "react";
-import type { ComponentType } from "react";
+import { useSyncExternalStore } from "react";
 import { ErrorBoundary } from "../shared/ErrorBoundary.tsx";
+import { MarkdownPage } from "./MarkdownPage.tsx";
 import type { PageProps } from "./MarkdownPage.tsx";
 
 const longestPage = 512 * 1024;
 const choices = new Map<string, boolean>();
 const listeners = new Set<() => void>();
-let Loaded: ComponentType<PageProps> | undefined;
 
 /** Says if the file is Markdown, and not too long. */
 export function canBePage(path: string, text: string | null | undefined): boolean {
@@ -26,11 +25,6 @@ export function chooseAsPage(key: string, asPage: boolean) {
   listeners.forEach((listener) => listener());
 }
 
-/** Loads the code for Markdown only when the first page is shown, so the rest starts faster. */
-export async function loadPage() {
-  Loaded = (await import("./MarkdownPage.tsx")).MarkdownPage;
-}
-
 type Props = { name?: "Page" | "Picture"; asPage: boolean; choose: (asPage: boolean) => void };
 
 /** The two buttons. */
@@ -44,7 +38,7 @@ export function PageOrSource({ name = "Page", asPage, choose }: Props) {
 }
 
 /** The page of a file. When it breaks, you can still read the source. */
-export function LoadedPage(props: PageProps) {
+export function SafePage(props: PageProps) {
   return (
     <ErrorBoundary
       instead={(problem) => (
@@ -53,22 +47,9 @@ export function LoadedPage(props: PageProps) {
         </p>
       )}
     >
-      <PageWhenLoaded {...props} />
+      <MarkdownPage {...props} />
     </ErrorBoundary>
   );
-}
-
-/** Waits for the code that draws the page. */
-function PageWhenLoaded(props: PageProps) {
-  const [problem, setProblem] = useState<Error>();
-  const [, setIsLoaded] = useState(Loaded !== undefined);
-
-  useEffect(() => {
-    if (!Loaded) loadPage().then(() => setIsLoaded(true), setProblem);
-  }, []);
-
-  if (problem) throw problem;
-  return Loaded ? <Loaded {...props} /> : <p className="page-message">Loading the page…</p>;
 }
 
 /** Tells React when a choice changes. */

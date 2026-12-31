@@ -50,7 +50,15 @@ export function CommentBox({ comment, lines, draft, dispatch, note, hint }: Prop
   }
 
   return (
-    <div className="comment">
+    <div
+      className="comment"
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey) || !draft.trim()) return;
+        event.preventDefault();
+        (document.activeElement as HTMLElement).blur();
+        dispatch({ type: "add", id });
+      }}
+    >
       {note && <OldLines note={note} quote={comment} />}
       <div className="comment-top">
         <label className="comment-lines" htmlFor={textareaId}>
@@ -77,11 +85,6 @@ export function CommentBox({ comment, lines, draft, dispatch, note, hint }: Prop
         rows={3}
         value={draft}
         onChange={(event) => dispatch({ type: "write", id, text: event.target.value })}
-        onKeyDown={(event) => {
-          if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey) || !draft.trim()) return;
-          event.currentTarget.blur();
-          dispatch({ type: "add", id });
-        }}
       />
       {hint}
       {kind === "question" && (

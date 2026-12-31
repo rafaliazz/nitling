@@ -72,10 +72,18 @@ test("plain text and code without backticks stay as they are in a message", () =
     String.raw`C:\repo\.git and \d+\.\d+, a &lt; b, List<string>, <div>`,
     "function a() {\n  const b = 1;\n\n  return b;\n}",
     "    one\n  two   three\n===",
+    "class A:\n    b = 1\n\n    def c(self):\n        return 2",
+    "if (a) {\n\n    b();\n}",
     "[x]: y",
     "handlers[name](event), [a](src/a.ts#L2), [b](#c), [d](javascript:e), ![f](g.png)",
   ];
   for (const text of texts) assert.equal(readMessage(text).nodes.map(textOf).join("\n\n"), text);
+});
+
+test("a block between blank lines with four spaces is code in a message", () => {
+  const codeIn = (text: string) => all(readMessage(text).nodes).filter(({ type }) => type === "code_block").map(({ text }) => text);
+  assert.deepEqual(codeIn("Example:\n\n    a(1);  // b\n\n      c(22);\n\nMore"), ["a(1);  // b\n\n  c(22);\n"]);
+  assert.deepEqual(codeIn("1. Run:\n\n       npm test"), ["npm test\n"]);
 });
 
 test("a message has the marks that people mean", () => {

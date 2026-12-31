@@ -6,7 +6,7 @@ import type { Node } from "../markdown/parts.ts";
 /** The first line with words, without the marks of Markdown. A block of code only counts when there is nothing else. */
 export function firstWords(text: string): string {
   const lines = linesIn(readMessage(text).nodes);
-  const isCode = ({ type }: Node) => type === "fence";
+  const isCode = ({ type }: Node) => type === "fence" || type === "code_block";
   const inOrder = [...lines.filter((line) => !isCode(line)), ...lines.filter(isCode)].map(wordsIn);
   return [...inOrder, text].join("\n").split("\n").find((line) => line.trim())?.trim() ?? "";
 }

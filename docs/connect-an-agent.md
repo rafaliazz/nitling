@@ -322,7 +322,7 @@ The user sees your answer now.
 ```
 
 `done` marks the comment as "Done" on the page. It still counts as something to look at until the user closes it, and the user
-can always answer again. Leave `done` out when the answer has a question or a choice for the user: the page folds an answer
+can always answer again. Leave `done` out when the answer has a question or a choice for the user: the page folds a change
 that is done.
 
 ### `add_note`

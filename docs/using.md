@@ -122,7 +122,8 @@ agent gets your text exactly as you typed it.
 <img src="pictures/comment-and-answer.png" width="828" alt="The question on line 10, and under it the answer of the agent: an address that misses a part isn't used any more, and the form starts empty.">
 
 A reply goes out at once. `Close` folds a comment to one line, and `Reopen` undoes that. When the agent says that it is done,
-the comment folds by itself, but not while you write in it or point at it.
+the comment folds by itself, but not while you write in it or point at it. The answer to a question stays open until you fold or
+close it.
 
 **No answer?** Maybe the agent stopped after it got your comment. Click `Reply` and then `Send again`, and the next agent that
 listens gets it. After 5 minutes without an answer, and with nobody listening, the comment shows that button itself.

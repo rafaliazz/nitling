@@ -31,6 +31,7 @@ type Run = { old: number; new: number; count: number };
 type Block = { from: Side; to: Side; shift: string; runs: Run[] };
 type Place = { side: Side; line: number };
 type Step = 1 | -1;
+type Count = { old: number; new: number };
 
 const fewestLines = 4;
 const fewestLetters = 40;
@@ -39,6 +40,8 @@ const widestGapInside = 60;
 const mostPairs = 1000;
 const alikeEnough = 0.6;
 const onlyName = /^(type )?[\w$]+( as [\w$]+)?,?$/;
+const opening = /^\s*[([{]*\s*$/;
+const closing = /^\s*[)\]}]*[;,]?\s*$/;
 const importLine = /^(import|use|pub use|using|from|require|#include|mod|pub mod|export \*|\} from)\b/;
 
 /**
@@ -75,7 +78,8 @@ export function findMoves(files: FileToCompare[]): Move[] {
   const blocks = joined.flatMap(splitAroundOthers).filter(isBigEnough);
   claimAll(blocks);
   for (const block of blocks) [-1, 1, -1].forEach((step) => extend(block, step as Step));
-  return blocks.map(describe);
+  const edges = blocks.map((block) => [takeBrackets(block, -1), takeBrackets(block, 1)] as const);
+  return blocks.map((block, index) => describe(block, ...edges[index]));
 }
 
 /** Imports look the same in many files, so they don't count as moved code. */
@@ -278,9 +282,31 @@ function countInside(textAt: (away: number) => string | undefined, level: number
   return count;
 }
 
+/**
+ * How many brackets and blank lines at an edge belong to the block, but changed on one side only.
+ * The diff shows a `}` as the same line when other code took the place of the block.
+ */
+function takeBrackets(block: Block, step: Step): Count {
+  const { from, to, shift } = block;
+  const edge = edgeOf(block, step);
+  const isBracket = (old: string | undefined, now: string | undefined) =>
+    old !== undefined && (step === 1 ? closing : opening).test(old) && isSame(old, now, shift);
+  const take = (side: Side, other: Side, line: number, otherLine: number) => {
+    let away = 0;
+    for (; isFree(side, line + away) && !other.changeAt.has(otherLine + away); away += step) {
+      if (!isBracket(from.lines[edge.old + away], to.lines[edge.new + away])) break;
+      side.taken.add(line + away);
+    }
+    return Math.abs(away);
+  };
+  return { old: take(from, to, edge.old, edge.new), new: take(to, from, edge.new, edge.old) };
+}
+
 /** What the page needs to know about a move. */
-function describe({ from, to, shift, runs }: Block): Move {
-  const end = after(runs);
+function describe({ from, to, shift, runs }: Block, above: Count, below: Count): Move {
+  const last = after(runs);
+  const start = { old: runs[0].old - above.old, new: runs[0].new - above.new };
+  const end = { old: last.old + below.old, new: last.new + below.new };
   const gaps = runs.slice(1).flatMap((run, index) => {
     const { old, new: added } = after(runs.slice(index, index + 1));
     const gap = { old, oldLines: from.lines.slice(old, run.old), new: added, newCount: run.new - added };
@@ -289,13 +315,13 @@ function describe({ from, to, shift, runs }: Block): Move {
   const changed = gaps.map(({ oldLines, newCount }) => (newCount ? Math.max(oldLines.length, newCount) : 0));
   const leftOut = gaps.map(({ oldLines, newCount }) => (newCount ? 0 : oldLines.length));
   return {
-    from: { path: from.path, start: runs[0].old, end: end.old },
-    to: { path: to.path, start: runs[0].new, end: end.new },
+    from: { path: from.path, start: start.old, end: end.old },
+    to: { path: to.path, start: start.new, end: end.new },
     gaps,
     isIndentedDifferently: shift !== "",
     linesChanged: sum(changed),
     linesLeftOut: sum(leftOut),
-    isBesideRemoved: hasRemovedBeside(from, runs[0].old, -1) || hasRemovedBeside(from, end.old - 1, 1),
+    isBesideRemoved: hasRemovedBeside(from, start.old, -1) || hasRemovedBeside(from, end.old - 1, 1),
   };
 }
 

@@ -114,6 +114,24 @@ test("the definition gives its uses, a selected name works with d, other languag
   await page.keyboard.press("Escape");
 });
 
+test("the list of places fits in Code, also in a narrow window", async () => {
+  for (const [width, height] of [[1120, 800], [700, 400]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("about:blank");
+    await page.goto(`${address}#names-feat/code/money.ts:61`);
+    await click(inCode("export function tax"), "tax");
+    const list = page.locator(".place-list");
+    await list.waitFor();
+    const [box, code] = [await list.boundingBox(), await page.locator(".code-tab").boundingBox()];
+    assert.ok(box.x >= 0 && box.x + box.width <= code.x + code.width, `The list ends at ${box.x + box.width}`);
+    assert.ok(box.y >= 0 && box.y + box.height <= height, `The list ends at ${box.y + box.height}`);
+    await page.keyboard.press("Escape");
+  }
+  await page.setViewportSize({ width: 1300, height: 800 });
+  await page.goto(`${address}#names-feat`);
+  await line("shop.ts", "return sum").waitFor();
+});
+
 test("Ctrl+press on one name and release on another does nothing", async () => {
   await line("shop.ts", "+ tax(price)").evaluate((row) => row.scrollIntoView({ block: "center" }));
   const from = await stillBox(line("shop.ts", "+ tax(price)"), "sum");

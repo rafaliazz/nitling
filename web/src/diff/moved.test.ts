@@ -22,7 +22,7 @@ function movesIn(...files: [path: string, before: Text, now: Text, oldPath?: str
   return findMoves(
     files.map(([path, before, now, oldPath]) => ({
       path,
-      diff: parseDiffFromFile(text(before, oldPath ?? path), text(now, path)),
+      diff: parseDiffFromFile(text(before, oldPath ?? path), text(now, path), { preferredDiffLib: "@pierre/patches" }),
     })),
   );
 }
@@ -42,6 +42,29 @@ test("a block that moved to another file is found, with its lines on both sides"
       isBesideRemoved: false,
     },
   ]);
+});
+
+test("a bracket at the edge belongs to the block, also when other code took its place", () => {
+  const other = ["function greet(user) {", "  mailer.send(user.name);", "}"];
+  const ends = (...files: Parameters<typeof movesIn>) =>
+    movesIn(...files).map(({ from, to, isBesideRemoved }) => [from.start, from.end, to.start, to.end, isBesideRemoved]);
+  const wrap = (lines: string[]) => ["(", ...lines, ");"];
+  const replaced = [...rest, "", ...other];
+  assert.deepEqual(ends(["a.ts", [...rest, "", ...body], replaced], ["b.ts", null, body]), [[13, 20, 0, 8, false]]);
+  assert.deepEqual(ends(["a.ts", body, null], ["b.ts", replaced, [...rest, "", ...body]]), [[0, 8, 13, 20, false]]);
+  assert.deepEqual(ends(["a.ts", wrap(body), wrap(other)], ["b.ts", null, wrap(body)]), [[1, 8, 0, 10, false]]);
+});
+
+test("a bracket that isn't at the old place too, or closes the code above, is not a part of the block", () => {
+  const other = ["function greet(user) {", "  mailer.send(user.name);", "}"];
+  const above = [...rest, "}", ""];
+  const lines = (now: string[]) => {
+    const [{ to }] = movesIn(["a.ts", [...above, ...body], [...above, ...other]], ["b.ts", null, now]);
+    return now.slice(to.start, to.end);
+  };
+  assert.deepEqual(lines([...body, "", "}", ")"]), body);
+  assert.deepEqual(lines([...body.slice(0, 7), "});"]), body.slice(0, 7));
+  assert.deepEqual(lines(["greet();", "}", "", ...body]), ["", ...body]);
 });
 
 test("a block that moved within its file is found", () => {

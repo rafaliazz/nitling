@@ -155,7 +155,7 @@ export function GoToDefinition({ branch, diff, code, jumps }: Props) {
   }
   const { at, from, result } = shown;
   if ("note" in result) {
-    const left = Math.min(at.left, innerWidth - 370);
+    const left = Math.min(at.left, document.body.clientWidth - 370);
     return <p className="name-note" role="status" style={{ left, top: at.bottom + 4 }}>{result.note}</p>;
   }
   return <PlaceList {...result} at={at} choose={(place) => goTo(place, from)} close={forget} />;

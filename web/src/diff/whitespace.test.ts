@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { BranchDiff, ChangedFile } from "../shared/api.ts";
 import { allLines, quoteBetween } from "./lines.ts";
+import { describeCounts, describeMoves } from "./movedNotes.ts";
 import { noiseLast, whyFolded } from "./noise.ts";
 import { countLines, hideWhitespace, parseFile } from "./parsedFiles.ts";
 
@@ -24,6 +25,14 @@ test("a comment is about the same lines when whitespace is hidden", () => {
   const all = file("one\ntwo\nthree\nfour\n", "one\n  two\n  three!\nfour\n");
   const quote = (file: ChangedFile, line: number) => quoteBetween(parseFile(file)!, { start: line, end: line })!.lines;
   for (const line of [1, 2, 3, 4]) assert.deepEqual(quote(hide(all)[0], line), quote(all, line));
+});
+
+test("the last bracket of moved code counts as moved when whitespace is hidden", () => {
+  const body = "  pay(order) {\n    const user = findUser(order);\n    checkRights(user, order);\n    save(user, addUp(order));\n  }\n";
+  const files = hide(file(`stays\n${body}`, "stays\ngreet() {\n  hello();\n}\n"), file("", body, "b.py"));
+  const moves = describeMoves(files.map((file) => ({ path: file.path, diff: parseFile(file)! })));
+  assert.equal(describeCounts(countLines(files[0]), moves.get("a.py")!), "0 removed, 4 moved away");
+  assert.equal(describeCounts(countLines(files[1]), moves.get("b.py")!), "0 new, 5 moved here");
 });
 
 test("a file with only whitespace changes folds in its own place, and has all its lines when you open it", () => {

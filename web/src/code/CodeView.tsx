@@ -8,13 +8,15 @@ import type { RefObject } from "react";
 import type { ChangedFile } from "../shared/api.ts";
 import { newComment } from "../conversation/feedback.ts";
 import { parseFile } from "../diff/parsedFiles.ts";
-import { allLines, highlightStyle, linesOfFile, markedLines, quoteInFile } from "../diff/lines.ts";
+import { allLines, highlightStyle, linesOfFile, markedLines, plusStyle } from "../diff/lines.ts";
+import { quoteInFile, withoutLastLineEnd } from "../diff/lines.ts";
 import type { Quote, QuotedLine } from "../diff/lines.ts";
 import type { Visit } from "../navigation/place.ts";
 import { findPlacesInFile } from "../conversation/placement.ts";
 import { usePlacedQuotes } from "../conversation/placedQuotes.tsx";
 import type { Discussion } from "../conversation/placedQuotes.tsx";
 import type { Theme } from "../app/theme.ts";
+import { codeThemes } from "../shared/codeThemes.ts";
 
 const changedStyle = "{ box-shadow: inset 4px 0 light-dark(#18794e, #4cc38a); }";
 const removedStyle = "{ box-shadow: inset 0 3px light-dark(#c62a2f, #ff7b80); }";
@@ -57,7 +59,7 @@ export function CodeView({ text, commit, isCurrent, place, spot, change, discuss
     const annotations = [...places].flatMap(([id, { below }]) =>
       below?.new ? [{ lineNumber: below.new, metadata: id }] : [],
     );
-    const file = { name: path, contents: text };
+    const file = { name: path, contents: withoutLastLineEnd(text) };
     return [{ id: path, type: "file" as const, file, annotations, version: version.current }];
   }, [path, text, places]);
   const marks = useMemo(() => {
@@ -67,10 +69,10 @@ export function CodeView({ text, commit, isCurrent, place, spot, change, discuss
   }, [change]);
   const options = useMemo(
     () => ({
-      theme: { light: "pierre-light", dark: "pierre-dark" },
+      theme: codeThemes,
       themeType: theme,
       disableFileHeader: true,
-      unsafeCSS: marks + highlightStyle(highlighted),
+      unsafeCSS: plusStyle + marks + highlightStyle(highlighted),
       enableLineSelection: true,
       enableGutterUtility: true,
       onGutterUtilityClick: () => {},

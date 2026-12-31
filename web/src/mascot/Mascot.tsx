@@ -1,5 +1,6 @@
 /** The drawing of the logo: the old code in red behind the new code in green. */
 
+import { useId } from "react";
 import type { ReactNode } from "react";
 import type { Mood } from "./mood.ts";
 
@@ -47,13 +48,23 @@ const redMouths: Partial<Record<Mood, string>> = { asleep: "", worried: "M11.7 2
 
 type Props = { mood: Mood; moves?: boolean };
 
-/** Every mood has its own eyes and mouth on the green one. The red one stays calm. */
+/**
+ * Every mood has its own eyes and mouth on the green one. The red one stays calm.
+ * The mask cuts a gap in the red one around the green one, so that you see what is behind them.
+ */
 export function Mascot({ mood, moves = false }: Props) {
+  const gap = useId();
   return (
     <svg className={`mascot ${mood}${moves ? " moves" : ""}`} viewBox="0 0 48 48" aria-hidden="true">
-      <path className="red" d={red} />
-      <path className="face" d="M7.3 15.6h5M16.1 15.6h5" />
-      <path className="face" strokeWidth="1.9" d={redMouths[mood] ?? "M11.2 20.8q2 1.7 4 0"} />
+      <mask id={gap}>
+        <rect width="48" height="48" fill="#fff" />
+        <path stroke="#000" strokeWidth="6" d={green} />
+      </mask>
+      <g mask={`url(#${gap})`}>
+        <path className="red" d={red} />
+        <path className="face" d="M7.3 15.6h5M16.1 15.6h5" />
+        <path className="face" strokeWidth="1.9" d={redMouths[mood] ?? "M11.2 20.8q2 1.7 4 0"} />
+      </g>
       <path className="green" d={green} />
       <g className="eyes">{eyes[mood]}</g>
       {mouths[mood]}

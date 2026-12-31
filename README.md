@@ -1,6 +1,8 @@
 <p align="center">
-  <img src="docs/logo/logo.svg" alt="Nitling" width="224">
+  <img src="docs/logo/mascot.svg" alt="The logo: two round creatures, a red one behind a green one" height="96">
 </p>
+
+<h1 align="center">Nitling</h1>
 
 <p align="center"><strong>Leave a nit. A nitling fixes it.</strong></p>
 

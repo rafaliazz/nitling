@@ -301,10 +301,10 @@ await page.getByText("Picked up").nth(1).waitFor();
 await settle(page);
 await scrollTo(page.locator(".review-top"), 100);
 await shoot(page, "timeline-parts", await cut(page, bar, page.locator(".thread").first(), 10), [
-  { at: handles.first(), number: 1, side: "below" },
-  { at: dot(3), number: 2, side: "below", shift: [0, 5] },
-  { at: handles.last(), number: 1, side: "below" },
-  { at: reviewMark, number: 3, side: "above" },
+  { at: handles.first(), number: 1, side: "above", shift: [0, 2] },
+  { at: dot(3), number: 2, side: "above", shift: [0, -1] },
+  { at: handles.last(), number: 1, side: "above", shift: [-5, 2] },
+  { at: reviewMark, number: 3, side: "right", shift: [-2, -5] },
 ]);
 
 // The agent answers, and makes three more commits.

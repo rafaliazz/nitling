@@ -14,6 +14,7 @@ type Closed = { id: string; threads: string[]; kept: number };
 /**
  * It only asks when an agent didn't answer yet, because undoing is one click.
  * The focus stays on this part of the page, because the buttons in it come and go.
+ * The words have one element that is always there, or a screen reader doesn't read them when they change.
  */
 export function CloseAll({ branch, threads, unsent, refresh }: Props) {
   const part = useRef<HTMLDivElement>(null);
@@ -60,6 +61,18 @@ export function CloseAll({ branch, threads, unsent, refresh }: Props) {
     setIsAsking(isAsking);
   }
 
+  /** The question, or what was closed. */
+  function describe(): string {
+    if (isAsking) {
+      const waits = waiting > 0 ? ` ${waiting} still ${waiting === 1 ? "waits" : "wait"} for an answer.` : "";
+      return `Close ${countThreads(ids.length)}?${waits}`;
+    }
+    if (count === 0) return "";
+    const kept = closed!.kept;
+    const stays = kept > 0 ? ` ${kept} ${kept === 1 ? "stays" : "stay"} open, because you are writing there.` : "";
+    return `Closed ${countThreads(count)}.${stays}`;
+  }
+
   if (ids.length < 2 && !isBusy && !isAsking && count === 0) return null;
   return (
     <div
@@ -70,11 +83,9 @@ export function CloseAll({ branch, threads, unsent, refresh }: Props) {
       tabIndex={-1}
       onKeyDown={({ key }) => key === "Escape" && isAsking && ask(false)}
     >
+      <span role="status">{describe()}</span>
       {isAsking ? (
         <>
-          <span role="status">
-            Close {countThreads(ids.length)}? {waiting > 0 && `${waiting} still ${waiting === 1 ? "waits" : "wait"} for an answer.`}
-          </span>
           <button className="next" disabled={ids.length === 0} onClick={close}>Close them</button>
           <button className="quiet" onClick={() => ask(false)}>Cancel</button>
         </>
@@ -82,10 +93,6 @@ export function CloseAll({ branch, threads, unsent, refresh }: Props) {
         <>
           {count > 0 && (
             <>
-              <span role="status">
-                Closed {countThreads(count)}.
-                {closed!.kept > 0 && ` ${closed!.kept} ${closed!.kept === 1 ? "stays" : "stay"} open, because you are writing there.`}
-              </span>
               <button className="quiet" disabled={isBusy} onClick={undo}>Undo</button>
               <button className="quiet" disabled={isBusy} onClick={() => setClosed(undefined)}>Hide</button>
             </>

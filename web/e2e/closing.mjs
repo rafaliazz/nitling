@@ -64,8 +64,26 @@ test("it asks first when an agent still has to answer, and leaves a comment that
   assert.match(nitling("wait", "app-feat"), /Closed by the reviewer/);
 });
 
-test("it says so when nothing could be closed", async () => {
+test("the answer to a question is open again after undoing", async () => {
   await part().getByRole("button", { name: "Undo" }).click();
+  await writeComment(35, "What is this?", "Question");
+  await page.locator(".unsent-comment", { hasText: "What is this?" }).getByRole("button", { name: "Send", exact: true }).click();
+  const question = page.locator(".thread", { hasText: "What is this?" });
+  await question.waitFor();
+  nitling("wait", "app-feat");
+  nitling("reply", (await question.getAttribute("id")).replace("thread-", ""), "--done");
+  await question.getByText("Done", { exact: true }).waitFor();
+  await page.locator(".top-bar h1").hover();
+
+  await closeAll().click();
+  await part().getByRole("button", { name: "Close them" }).click();
+  await page.locator(".one-line", { hasText: "What is this?" }).waitFor();
+  await part().getByRole("button", { name: "Undo" }).click();
+  await question.getByText("Done", { exact: true }).waitFor();
+  await page.locator(".thread:not(.one-line)", { hasText: "What is this?" }).waitFor();
+});
+
+test("it says so when nothing could be closed", async () => {
   await closeAll().waitFor();
   await page.route("**/close-all", (route) => route.abort());
   await closeAll().click();
@@ -90,10 +108,11 @@ function folded(id) {
   return page.locator(`.one-line[id="thread-${id}"]`);
 }
 
-async function writeComment(number, text) {
+async function writeComment(number, text, kind = "Change") {
   await page.locator(`[data-path="a.txt"] [data-column-number="${number}"][data-line-type="change-addition"]`).click();
   await page.locator("main textarea:focus").waitFor();
   await page.keyboard.type(text);
+  await page.locator(".comment").getByLabel(kind).check();
   await page.keyboard.press("Control+Enter");
   await page.locator(".unsent-comment", { hasText: text }).waitFor();
 }

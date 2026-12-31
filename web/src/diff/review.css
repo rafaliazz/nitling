@@ -47,6 +47,10 @@
   outline-offset: 1px;
 }
 
+.close-all > span:empty {
+  position: absolute;
+}
+
 .close-all > button {
   padding-block: 1px;
 }

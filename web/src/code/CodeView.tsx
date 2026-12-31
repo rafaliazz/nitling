@@ -8,7 +8,7 @@ import type { RefObject } from "react";
 import type { ChangedFile } from "../shared/api.ts";
 import { newComment } from "../conversation/feedback.ts";
 import { parseFile } from "../diff/parsedFiles.ts";
-import { allLines, highlightStyle, linesOfFile, markedLines, quoteInFile } from "../diff/lines.ts";
+import { allLines, highlightStyle, linesOfFile, markedLines, quoteInFile, withoutLastLineEnd } from "../diff/lines.ts";
 import type { Quote, QuotedLine } from "../diff/lines.ts";
 import type { Visit } from "../navigation/place.ts";
 import { findPlacesInFile } from "../conversation/placement.ts";
@@ -57,7 +57,7 @@ export function CodeView({ text, commit, isCurrent, place, spot, change, discuss
     const annotations = [...places].flatMap(([id, { below }]) =>
       below?.new ? [{ lineNumber: below.new, metadata: id }] : [],
     );
-    const file = { name: path, contents: text };
+    const file = { name: path, contents: withoutLastLineEnd(text) };
     return [{ id: path, type: "file" as const, file, annotations, version: version.current }];
   }, [path, text, places]);
   const marks = useMemo(() => {

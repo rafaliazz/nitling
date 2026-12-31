@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseDiffFromFile } from "@pierre/diffs";
-import { allLines, linesOfFile, placeBelow, quoteBetween, quoteInFile } from "./lines.ts";
+import { FileRenderer, parseDiffFromFile } from "@pierre/diffs";
+import { allLines, linesOfFile, placeBelow, quoteBetween, quoteInFile, withoutLastLineEnd } from "./lines.ts";
 import type { Quote, QuotedLine } from "./lines.ts";
 import { findPlaces, findPlacesInFile } from "../conversation/placement.ts";
 
@@ -138,6 +138,14 @@ test("a comment stays on its line when only the lines around it changed", () => 
 test("a note on code finds a line that the diff doesn't change", () => {
   const note = { view: "code" as const, lines: [{ old: null, new: 4, text: "line 4" }] };
   assert.deepEqual(placeOf(note, linesAfter(newText)).below, { old: 4, new: 4, text: "line 4" });
+});
+
+test("Code shows as many lines as the file has, however it ends", () => {
+  const shown = (text: string) => new FileRenderer().getLineCount({ name: "a.txt", contents: withoutLastLineEnd(text) });
+  const files = { "one\ntwo\n": 2, "one\ntwo": 2, "one\n": 1, "one": 1, "one\n\n\n": 3, "one\r\ntwo\r\n": 2, "\n": 1, "\r\n\r\n": 2 };
+  for (const [text, count] of Object.entries(files)) {
+    assert.deepEqual([shown(text), linesOfFile(text).length], [count, count], JSON.stringify(text));
+  }
 });
 
 const block = ["alpha", "beta", "}", "gamma", "delta"];

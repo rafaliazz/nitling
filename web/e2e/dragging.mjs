@@ -41,6 +41,16 @@ test("dragging above the box of Code selects to the first line, and you can type
   assert.deepEqual(await code.locator(".comment-lines").allTextContents(), ["Comment on lines 1–110"]);
 });
 
+test("Code ends at the last line of the file, and the whole file has its own button", async () => {
+  await page.goto(`${address}#drags-feat/code/next.txt:60`);
+  const code = page.locator(".code-main");
+  await number(code, 60).click();
+  await code.getByText("Comment on line 60").waitFor();
+  assert.equal(await number(code, 61).count(), 0);
+  await code.getByRole("button", { name: "Comment on the whole file" }).click();
+  await code.locator(".comment-lines", { hasText: "Comment on the whole file" }).waitFor();
+});
+
 /** Presses on this line and moves the mouse to this height, with some stops on the way like a hand does. */
 async function dragFrom(line, height) {
   await line.hover();

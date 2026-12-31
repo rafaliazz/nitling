@@ -161,8 +161,8 @@ read, like lock files, are last and start folded.
 ## The Code tab
 
 A change is often only clear when you see the code around it. `Open in Code` on a file takes you to the whole file, and the
-changes stay where they were. You can comment on any line here. A comment on code that didn't change is at the top of
-`Changes`.
+changes stay where they were. You can comment on any line here, and the `+` beside the name is for the whole file. A comment
+on code that didn't change is at the top of `Changes`.
 
 **Search** finds file names and text in the whole repo. Capital letters don't matter:
 

@@ -35,9 +35,14 @@ export function quoteInFile(lines: QuotedLine[], { start, end }: SelectedLineRan
   return quoteAround("code", lines, start - 1, end - 1);
 }
 
+/** The text without its last line end. The diff library shows an empty line after that one. */
+export function withoutLastLineEnd(text: string): string {
+  return text.replace(/\r?\n$/, "");
+}
+
 /** The lines of a file, numbered from 1. */
 export function linesOfFile(text: string): QuotedLine[] {
-  const lines = text.replace(/\n$/, "").split("\n");
+  const lines = withoutLastLineEnd(text).split("\n");
   return lines.map((line, index) => ({ old: null, new: index + 1, text: line.replace(/\r$/, "") }));
 }
 

@@ -69,7 +69,7 @@ npm --prefix web run e2e
 
 - `app`: puts the page together
 - `branches`, `diff`, `conversation`, `code`, `timeline`, `mascot`: one part of the page each
-- `markdown`: shows a Markdown file as a page
+- `markdown`: shows a Markdown file as a page, and the Markdown in messages
 - `pictures`: gets pictures of the repo, and checks them before they are shown
 - `definitions`: finds where a name is made, with a folder for each language. Start in `find.ts`
 - `navigation`: keys, jumps and addresses

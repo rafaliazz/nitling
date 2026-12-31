@@ -301,7 +301,7 @@ repeat it in the chat.
 | Input | | |
 |---|---|---|
 | `comment` | needed | Id of the comment. It is in the `reply` command under the comment. |
-| `text` | needed | Plain text. Between backticks it is shown as code. |
+| `text` | needed | The answer. Short is best. Markdown is shown, HTML and pictures are not. |
 | `done` | optional | `true` when nothing is left to do or to decide. The text may then be empty. |
 
 ```json
@@ -323,7 +323,7 @@ Explains something in the code before the user asks. Good for a choice that look
 | Input | | |
 |---|---|---|
 | `branch` | needed | Id of the branch. |
-| `text` | needed | Plain text. |
+| `text` | needed | The note, in Markdown like an answer. |
 | `file` | optional | Path in the repo. Give both `file` and `lines`, or none of them for a note about the whole branch. |
 | `lines` | optional | Line numbers in the latest commit, like `3` or `3-7`. |
 

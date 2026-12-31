@@ -6,8 +6,7 @@ import type { Message, Thread, ThreadAction } from "../shared/api.ts";
 import { ago, describeState, isClosed, mayBeLeft, waitsForYou } from "./conversation.ts";
 import { describePlace } from "../diff/lines.ts";
 import type { QuotedLine } from "../diff/lines.ts";
-import { firstWords } from "./firstWords.ts";
-import { MessageText, withInlineCode } from "./MessageText.tsx";
+import { MessageLine, MessageText } from "./MessageText.tsx";
 import { OldLines } from "./OldLines.tsx";
 import { useReply, writeReply } from "./replies.ts";
 import { isTypingIn, useTypingBox } from "./typing.ts";
@@ -89,7 +88,7 @@ export function ThreadCard({ thread, lines, note, listening, change }: Props) {
         <button className="thread-line" aria-expanded={false} onClick={() => setOpened(true)}>
           <span className="state">{describeState(thread)}</span>
           <span className="thread-words">
-            {withInlineCode((isWaiting && lastWords(thread)) || firstLine(thread))}
+            <MessageLine text={(isWaiting && lastAnswer(thread)) || firstMessage(thread)} />
           </span>
           <span className="muted">{title}</span>
         </button>
@@ -165,15 +164,14 @@ export function goToThreadElement(elementId: string) {
   element?.focus({ preventScroll: true });
 }
 
-/** The first words of a thread. */
-export function firstLine({ messages }: Thread): string {
-  return firstWords(messages.find(({ text }) => text.trim())?.text ?? "");
+/** The first message with words. */
+export function firstMessage({ messages }: Thread): string {
+  return messages.find(({ text }) => text.trim())?.text ?? "";
 }
 
-/** The first words of the last answer from the agent. */
-function lastWords({ messages }: Thread): string {
-  const last = messages.findLast(({ author, text }) => author === "agent" && text.trim());
-  return firstWords(last?.text ?? "");
+/** The last answer from the agent with words. */
+function lastAnswer({ messages }: Thread): string | undefined {
+  return messages.findLast(({ author, text }) => author === "agent" && text.trim())?.text;
 }
 
 /** Says if the mouse or the focus is on it. Folding it then would move the lines you read. */

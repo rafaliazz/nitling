@@ -3,8 +3,8 @@
 import type { Thread } from "../shared/api.ts";
 import { isClosed } from "./conversation.ts";
 import { describePlace } from "../diff/lines.ts";
-import { withInlineCode } from "./MessageText.tsx";
-import { firstLine, goToThread } from "./ThreadCard.tsx";
+import { MessageLine } from "./MessageText.tsx";
+import { firstMessage, goToThread } from "./ThreadCard.tsx";
 
 /** Each note is a link to its lines. The list goes away when you closed all of them. */
 export function AgentNotes({ threads }: { threads: Thread[] }) {
@@ -23,7 +23,7 @@ export function AgentNotes({ threads }: { threads: Thread[] }) {
                 {note.path && `${note.path.split("/").pop()}, `}
                 {describePlace(note.path, note)}
               </span>{" "}
-              {withInlineCode(firstLine(note))}
+              <MessageLine text={firstMessage(note)} />
             </button>
           </li>
         ))}

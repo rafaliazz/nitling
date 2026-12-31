@@ -1,5 +1,5 @@
 /**
- * Draws a Markdown file with React elements, and never with HTML from the file.
+ * Draws a Markdown file with React elements, and never with HTML from the file. Messages use the same blocks.
  * So a file can't run anything, and it can't load anything from outside. Pictures come from the repo only.
  */
 
@@ -90,7 +90,7 @@ export function MarkdownPage(props: PageProps) {
 type BlocksProps = { nodes: Node[]; depth?: number; inPart?: boolean };
 
 /** Draws blocks below each other. */
-function Blocks({ nodes, ...place }: BlocksProps) {
+export function Blocks({ nodes, ...place }: BlocksProps) {
   return nodes.map((node, index) => <Block key={index} node={node} {...place} />);
 }
 
@@ -135,7 +135,7 @@ function PlainBlock({ node }: { node: Node }) {
   if (type === "blockquote") return <blockquote><Blocks nodes={children} inPart /></blockquote>;
   if (type === "hr") return <hr />;
   const words = <Words nodes={children} />;
-  if (type === "heading") return createElement(tag, { "data-heading": name, tabIndex: -1 }, words);
+  if (type === "heading") return createElement(tag, { "data-heading": name, tabIndex: name && -1 }, words);
   return tag ? createElement(tag, null, words) : words;
 }
 

@@ -1,7 +1,7 @@
-/** Reads a Markdown file into parts that know which lines they are. */
+/** Reads a Markdown file into parts that know which lines they are, and a message into the same parts. */
 
 import MarkdownIt from "markdown-it";
-import type { Token } from "markdown-it";
+import type { StateCore, StateInline, Token } from "markdown-it";
 import { readLink } from "./links.ts";
 
 export type Lines = { first: number; last: number };
@@ -20,6 +20,7 @@ export type Node = {
 
 export type Page = { nodes: Node[]; parts: Lines[]; problem?: string };
 
+export const longestText = 512 * 1024;
 const deepest = 99;
 const mostTokens = 200_000;
 const mostPictures = 2000;
@@ -32,13 +33,38 @@ const reader = new MarkdownIt({ html: true, linkify: true });
 reader.linkify.set({ fuzzyLink: false, fuzzyEmail: false });
 reader.validateLink = (address) => readLink(address) !== undefined;
 
+/** Stars and underscores in names and sums, like `*.ts`, `src/**`, `a*b` and `__init__`. */
+const plainMarks = /\*(?=\.\w)|(?<=\/)\*(?!\*)|(?<=\/)\*\*(?=\/)|(?<=\w)\*+(?=\w)|__+/y;
+
+/**
+ * Many messages are plain text, with code in them that has no backticks. So this one reads less as Markdown:
+ * no HTML, `\` and `&lt;` stay, spaces stay, and a line below a sentence doesn't make it a heading.
+ */
+const messageReader = new MarkdownIt({ linkify: true });
+messageReader.linkify.set({ fuzzyLink: false, fuzzyEmail: false });
+messageReader.validateLink = (address) => readLink(address)?.to === "web";
+messageReader.disable(["code", "lheading", "reference", "escape", "entity", "newline"]);
+messageReader.inline.ruler.before("emphasis", "plain_marks", keepPlainMarks);
+messageReader.core.ruler.after("block", "first_spaces", keepFirstSpaces);
+
 /**
  * Reads the file. It gives a problem when there is too much in it to draw.
  * The settings between `---` at the top are hidden from the parser, but they keep their lines.
  */
 export function readPage(source: string): Page {
-  const text = source.replace(/^\ufeff/, "").replace(/\r\n/g, "\n").replace(/\r/g, " ");
-  const tokens = reader.parse(text.replace(frontMatter, onlyLineEnds), {});
+  const text = withPlainLineEnds(source);
+  return toPage(text, reader.parse(text.replace(frontMatter, onlyLineEnds), {}), new Map());
+}
+
+/** Reads a message. Its headings get no names, because a link on a page would find them. */
+export function readMessage(source: string): Page {
+  if (source.length > longestText) return nothing("This message is too long to format.");
+  const text = withPlainLineEnds(source);
+  return toPage(text, messageReader.parse(text, {}));
+}
+
+/** Makes the tree, unless there is too much in it. */
+function toPage(text: string, tokens: Token[], names?: Map<string, number>): Page {
   if (isTooDeep(tokens)) return nothing("This file has too many levels inside each other to show it as a page.");
   if (countTokens(tokens) > mostTokens) return nothing("This file has too many parts to show it as a page.");
   if ((text.match(/!\[|<img\b/gi)?.length ?? 0) > mostPictures) {
@@ -46,7 +72,7 @@ export function readPage(source: string): Page {
   }
   const lines = text.split("\n");
   const nodes = withLeftOutLines(toNodes(tokens), lines, { first: 1, last: lines.length });
-  finish(nodes, lines, new Map());
+  finish(nodes, lines, names);
   return { nodes, parts: findParts(nodes) };
 }
 
@@ -107,9 +133,9 @@ function toNodes(tokens: Token[]): Node[] {
 }
 
 /** Adds what the parser doesn't tell: names of headings, tasks and lines that it left out. */
-function finish(nodes: Node[], lines: string[], names: Map<string, number>) {
+function finish(nodes: Node[], lines: string[], names?: Map<string, number>) {
   for (const node of nodes) {
-    if (node.type === "heading") node.name = nameOf(node, names);
+    if (names && node.type === "heading") node.name = nameOf(node, names);
     if (node.type === "list_item") findTask(node);
     if (node.type === "inline") joinPictures(node);
     if (holdsBlocks.has(node.type)) node.children = withLeftOutLines(node.children, lines, node.lines!);
@@ -182,6 +208,31 @@ function trim(lines: string[], { first, last }: Lines): Lines {
 /** The lines of every part, from top to bottom. */
 function findParts(nodes: Node[]): Lines[] {
   return nodes.flatMap(({ type, lines, children }) => (holdsParts.has(type) ? findParts(children) : (lines ?? [])));
+}
+
+/** Every line ends with only a line feed. */
+function withPlainLineEnds(text: string): string {
+  return text.replace(/^\ufeff/, "").replace(/\r\n/g, "\n").replace(/\r/g, " ");
+}
+
+/** Leaves these marks as text, before the parser makes bold or italic of them. */
+function keepPlainMarks(state: StateInline, silent: boolean): boolean {
+  plainMarks.lastIndex = state.pos;
+  const [marks] = plainMarks.exec(state.src) ?? [];
+  if (!marks) return false;
+  if (!silent) state.pending += marks;
+  state.pos += marks.length;
+  return true;
+}
+
+/** Puts back the spaces that the parser takes off the first line of a paragraph. */
+function keepFirstSpaces({ src, tokens }: StateCore) {
+  const lines = src.split("\n");
+  tokens.forEach(({ type, level, map }, index) => {
+    if (type !== "paragraph_open" || level > 0) return;
+    const words = tokens[index + 1];
+    words.content = /^\s*/.exec(lines[map![0]])![0] + words.content;
+  });
 }
 
 /** Takes the text away and keeps the lines. */

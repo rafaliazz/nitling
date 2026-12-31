@@ -8,3 +8,11 @@ test("a folded answer shows its first words, not the fence of a code block", () 
   assert.equal(firstWords("```js\nconst a = 1;\n```"), "const a = 1;");
   assert.equal(firstWords(" \n"), "");
 });
+
+test("a folded answer has no marks of Markdown, only code keeps its backticks", () => {
+  assert.equal(firstWords("## **Done**, see `a*b` and [this](https://a.b)\nMore"), "Done, see `a*b` and this");
+  assert.equal(firstWords("1. *One*\n2. two"), "One");
+  assert.equal(firstWords("| a | **b** |\n|---|---|\n| 1 | 2 |"), "a b");
+  assert.equal(firstWords("---"), "---");
+  assert.equal(firstWords(`${">".repeat(1000)} deep\nmore`), `${">".repeat(1000)} deep`);
+});

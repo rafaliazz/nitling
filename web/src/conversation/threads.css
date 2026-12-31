@@ -9,8 +9,7 @@
   cursor: pointer;
 }
 
-.old-lines pre,
-.message-text pre {
+.old-lines pre {
   margin: 6px 0;
   padding: 8px;
   border-radius: 8px;
@@ -61,16 +60,7 @@
   font-size: 13px;
 }
 
-.message-text p {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.message-text pre {
-  background: var(--surface);
-}
-
-.message-text code,
+.message-text :not(pre) > code,
 .thread-words code,
 .agent-notes code {
   padding: 1px 4px;
@@ -228,7 +218,7 @@
   color: var(--text);
 }
 
-.message.agent strong {
+.message.agent .message-author strong {
   color: var(--warm-text);
 }
 

@@ -21,6 +21,7 @@
 }
 
 .name-note {
+  box-sizing: border-box;
   max-width: 360px;
   padding: 6px 12px;
   pointer-events: none;

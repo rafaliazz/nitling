@@ -34,6 +34,27 @@
   margin-left: 0;
 }
 
+.close-all {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  border-radius: 8px;
+}
+
+.close-all:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+
+.close-all > span:empty {
+  position: absolute;
+}
+
+.close-all > button {
+  padding-block: 1px;
+}
+
 .since-notice {
   padding: 0 4px;
 }

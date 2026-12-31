@@ -5,6 +5,7 @@ import { AgentNotes } from "../conversation/AgentNotes.tsx";
 import type { Branch } from "../shared/api.ts";
 import { BrokenFile } from "./BrokenFile.tsx";
 import { DiffNotice } from "./DiffNotice.tsx";
+import { CloseAll } from "../conversation/CloseAll.tsx";
 import { newComment } from "../conversation/feedback.ts";
 import { FileCard } from "./FileCard.tsx";
 import { FoldedFile } from "./FoldedFile.tsx";
@@ -39,6 +40,7 @@ type Props = {
   shown: ShownRange;
   problem: string | null;
   discussion: Discussion;
+  refreshThreads: () => Promise<void>;
   folding: Files;
   jumps: Jumps;
   code: CodeTabState;
@@ -79,6 +81,12 @@ export function Changes(props: Props) {
           {!shown.isPart && files.length > 0 && !hasQuotes && !rewritten.total && (
             <span className="drag-hint muted">Drag over line numbers to comment on lines</span>
           )}
+          <CloseAll
+            branch={branch.id}
+            threads={discussion.threads}
+            unsent={discussion.comments.map(({ id }) => id)}
+            refresh={props.refreshThreads}
+          />
           <InlineOrSideBySide {...sideBySide} />
           <button className="quiet" disabled={!diff} onClick={commentOnBranch}>
             Comment on the whole branch

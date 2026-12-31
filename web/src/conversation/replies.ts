@@ -27,6 +27,11 @@ export function useReply(thread: string): Reply | undefined {
   return useSyncExternalStore(subscribe, () => replies.get(thread));
 }
 
+/** The threads with a reply that isn't sent yet. React compares them as one text. */
+export function useWritingIn(): string[] {
+  return useSyncExternalStore(subscribe, () => [...replies.keys()].join(" ")).split(" ");
+}
+
 /**
  * Changes the reply. Every change gets a new id,
  * so the page knows for sure when exactly this text has arrived.

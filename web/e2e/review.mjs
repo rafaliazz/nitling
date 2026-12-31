@@ -199,12 +199,14 @@ test("the ends of the timeline are on the first and the last commit that you see
   await page.goto(`${address}#six-feat`);
   await card("6.txt").waitFor();
 
+  const withEverything = await colours();
   await drag(6, 4);
   assert.equal(await words(), "4 of 6 commits: from “Step 1” to “Step 4”");
   assert.deepEqual(await seen(), { ends: [1, 4], dots: [1, 2, 3, 4], box: step(4) });
   await page.mouse.up();
   await card("5.txt").waitFor({ state: "detached" });
   assert.equal(await page.locator("main section[data-path]").count(), 4);
+  assert.deepEqual(withEverything, await colours());
 
   await drag(1, 5);
   assert.deepEqual(await seen(), { ends: [4, 5], dots: [4, 5], box: step(5) });
@@ -263,6 +265,12 @@ function seen() {
       box: document.querySelector(".timeline-hint strong")?.textContent,
     };
   });
+}
+
+/** The colours of the line, a chosen dot and an end. */
+function colours() {
+  const parts = [".timeline-band", ".timeline-dot.shown", ".timeline-handle"];
+  return page.evaluate((parts) => parts.map((part) => getComputedStyle(document.querySelector(part)).background), parts);
 }
 
 function words() {

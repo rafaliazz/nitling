@@ -226,6 +226,16 @@ export async function changeThread(
   await post(`${branchPath(id)}/threads/${encodeURIComponent(thread)}/${action}`, body);
 }
 
+/** Closes these threads in one go. The id is for undoing it. */
+export async function closeThreads(id: string, closing: string, threads: string[]): Promise<void> {
+  await post(`${branchPath(id)}/threads/close-all`, { id: closing, threads });
+}
+
+/** Undoes closing them, so every thread is as it was before. */
+export async function undoClosing(id: string, closing: string): Promise<void> {
+  await post(`${branchPath(id)}/threads/undo-close-all`, { id: closing });
+}
+
 /** Tells the agent that the code at this commit is fine. */
 export async function sendLooksGood(id: string, commit: string): Promise<void> {
   await post(`${branchPath(id)}/looks-good`, { commit });

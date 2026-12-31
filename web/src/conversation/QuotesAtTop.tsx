@@ -15,7 +15,7 @@ type Props = {
 
 /** Shown above the files, so that a comment on another file isn't hidden. */
 export function QuotesAtTop({ discussion, hasDiff, isPart, openInCode }: Props) {
-  const { comments, drafts, threads, changeThread, dispatch, listening } = discussion;
+  const { comments, drafts, threads, changeThread, sending, dispatch, listening } = discussion;
   if (comments.length + threads.length === 0) return null;
 
   /** Says why the comment is here, with a button to open its lines. */
@@ -60,6 +60,7 @@ export function QuotesAtTop({ discussion, hasDiff, isPart, openInCode }: Props) 
           comment={comment}
           lines={comment.lines}
           draft={drafts[comment.id]}
+          sending={sending}
           dispatch={dispatch}
           note={note(comment)}
         />

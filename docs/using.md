@@ -61,8 +61,8 @@ you let go:
 
 <img src="pictures/timeline-drag.png" width="828" alt="A moving picture: the mouse drags the right end of the timeline to the left, and then the left end to the right. The ends and the dots between them are blue, and the diff below changes to only those commits.">
 
-You can also drag the blue line to move both ends, or drag over other dots to choose those. If you drag an end past the other
-one, it goes on from there.
+You can also drag over some dots to choose those. When you see only a part, drag its blue line to move both ends. If you drag an
+end past the other one, it goes on from there.
 
 **See one commit.** Click its dot. Then `,` and `.` go to the earlier and the later one, so you can read the branch step by
 step, in the order in which the agent wrote it:
@@ -78,6 +78,8 @@ Good to know:
 
 - Send your comments while you see everything, or everything since your last review. If you only see a part, your comments
   arrive too, but there is no mark: you didn't look at the rest. `Looks good` is off then, for the same reason.
+- A comment that you send by itself gives no mark either, and `Since last review` starts where it did before. Only `Send all`
+  and `Looks good` count as a review.
 - If the agent rebased the branch, your last review gets its own place at the start of the line. An end there is hollow, because
   that commit isn't on the branch any more. Changes that came from the base are left out.
 
@@ -112,7 +114,12 @@ Click the second dot, and the same file is as it was seven commits ago:
 `Comment on the whole branch` is for what isn't about a line.
 
 **Send them together.** Your comments wait in your browser, also when you close the page. So read everything first, and change
-your mind as often as you like. `Send` sends the comments of the branch you see.
+your mind as often as you like. `Send all` sends the comments that you added on the branch you see. What you are still writing
+stays, also a reply. An agent works best when it gets everything at once.
+
+**Or send one right away**, for example a question that you need the answer to first. Click `Send` under a comment that waits, or
+`Send now` in the box where you write. The others stay. An agent that listens starts on it at once, and gets the rest when it
+waits again.
 
 **Markdown works**, in your comments and in what the agent writes: lists, tables, bold, links and code between backticks. The
 agent gets your text exactly as you typed it.
@@ -125,10 +132,15 @@ A reply goes out at once. `Close` folds a comment to one line, and `Reopen` undo
 the comment folds by itself, but not while you write in it or point at it. The answer to a question stays open until you fold or
 close it.
 
+**Close everything.** `Close all threads`, above the changes, closes all comments and notes of the branch, also the ones you
+don't see now. Only a comment that you didn't send, and one where you are writing a reply, stay as they are. If some still wait
+for an answer, it asks first: an agent that already works on one doesn't hear that you closed it, and its answer comes in the
+closed comment. `Undo` puts everything back as it was.
+
 **No answer?** Maybe the agent stopped after it got your comment. Click `Reply` and then `Send again`, and the next agent that
 listens gets it. After 5 minutes without an answer, and with nobody listening, the comment shows that button itself.
 
-**No agent connected?** `Copy as text`, beside `Send`, copies the comments that no agent has received, sent or not. Paste them in
+**No agent connected?** `Copy as text`, beside `Send all`, copies the comments that no agent has received, sent or not. Paste them in
 any chat. This sends nothing: they still wait for the next agent.
 
 **The agent can start too.** It leaves a note where you should look well. All notes are also in a list at the top:
@@ -256,7 +268,7 @@ Press `?` on the page to see them there.
 | `d` `F12` | Go to where the selected name is made |
 | `g` `Ctrl+K` | Go to a branch or file |
 | `Ctrl+Enter` | Add the comment or send the reply |
-| `Ctrl+Shift+Enter` | Send your comments |
+| `Ctrl+Shift+Enter` | Send all your comments |
 | `?` | Show the keys |
 
 On the timeline, go to an end with `Tab`, or in `Code` to the chosen commit. The arrow keys move it, and `Home` and `End` go to

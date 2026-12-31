@@ -108,9 +108,9 @@ export function newComment(branch: string, commit: string, path: string, quote: 
   return { ...quote, id, branch, commit, path, kind: "change", text: "", created: Date.now() };
 }
 
-/** The comments that you added and are not writing in any more. */
-export function readyToSend({ comments, drafts }: Feedback, branch: string): Comment[] {
-  return comments.filter((comment) => comment.branch === branch && !(comment.id in drafts));
+/** The comments that you added and are not writing in any more, without the ones that are on their way. */
+export function readyToSend({ comments, drafts }: Feedback, branch: string, onTheirWay: string[] = []): Comment[] {
+  return comments.filter(({ id, branch: own }) => own === branch && !(id in drafts) && !onTheirWay.includes(id));
 }
 
 /** How many comments have text and are not sent. */

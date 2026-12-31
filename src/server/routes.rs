@@ -260,6 +260,8 @@ fn receive(app: &App, branch: &Branch, action: &[&str], request: &mut Request) -
     let result = match action {
         ["comments"] => reviewer::send(&app.data_dir, branch, &body),
         ["looks-good"] => reviewer::looks_good(&app.data_dir, branch, &body),
+        ["threads", "close-all"] => reviewer::close_all(&app.data_dir, branch, &body),
+        ["threads", "undo-close-all"] => reviewer::undo_close_all(&app.data_dir, branch, &body),
         ["threads", thread, action] => reviewer::act(&app.data_dir, branch, thread, action, &body),
         _ => Err(Refusal::NotFound("Not found.".to_string())),
     };

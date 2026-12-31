@@ -36,6 +36,14 @@ pub enum Event {
     Reopen {
         thread: String,
     },
+    /// Closes many comments in one file. The page makes the id, to undo exactly this.
+    CloseAll {
+        id: String,
+        threads: Vec<String>,
+    },
+    UndoCloseAll {
+        id: String,
+    },
 }
 
 /// Everything that was said about a branch. Problems are files that couldn't be read.
@@ -188,6 +196,7 @@ pub fn load(data_dir: &Path, branch_id: &str) -> Result<Conversation, String> {
     }
 
     stored.sort_by_key(|(at, _)| *at);
+    leave_out_undone(&mut stored);
     for (at, stored) in stored {
         match stored {
             Stored::Review(review, sent) => conversation.add_review(review, sent),
@@ -201,6 +210,19 @@ pub fn load(data_dir: &Path, branch_id: &str) -> Result<Conversation, String> {
         }
     }
     Ok(conversation)
+}
+
+/// Closing that was undone counts as if it never happened, so every comment is as it was before.
+fn leave_out_undone(stored: &mut Vec<(Time, Stored)>) {
+    let mut undone = Vec::new();
+    for (_, stored) in &*stored {
+        if let Stored::Event(Event::UndoCloseAll { id }, _) = stored {
+            undone.push(id.clone());
+        }
+    }
+    stored.retain(|(_, stored)| {
+        !matches!(stored, Stored::Event(Event::CloseAll { id, .. }, _) if undone.contains(id))
+    });
 }
 
 /// The files of a branch in one of the folders.
@@ -302,6 +324,15 @@ impl Conversation {
             Event::Reply { thread, done, .. } => (thread, Action::Reply { done: *done }),
             Event::Close { thread } => (thread, Action::Close),
             Event::Reopen { thread } => (thread, Action::Reopen),
+            Event::CloseAll { threads, .. } => {
+                for thread in &mut self.threads {
+                    if threads.contains(&thread.id) {
+                        thread.actions.push((at, Action::Close));
+                    }
+                }
+                return;
+            }
+            Event::UndoCloseAll { .. } => return,
         };
         let Some(thread) = self.threads.iter_mut().find(|known| known.id == *thread_id) else {
             self.problems.push(format!(
@@ -317,7 +348,7 @@ impl Conversation {
             Event::Reply {
                 text, commit, done, ..
             } => (text, commit, done),
-            Event::Close { .. } | Event::Reopen { .. } => return,
+            _ => return,
         };
         let name = file.file_stem().unwrap_or_default().to_string_lossy();
         thread.messages.push(Message {

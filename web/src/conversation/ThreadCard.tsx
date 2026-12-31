@@ -9,6 +9,7 @@ import type { QuotedLine } from "../diff/lines.ts";
 import { MessageLine, MessageText } from "./MessageText.tsx";
 import { OldLines } from "./OldLines.tsx";
 import { useReply, writeReply } from "./replies.ts";
+import { takeFocus } from "./sentFocus.ts";
 import { isTypingIn, useTypingBox } from "./typing.ts";
 import { drawEverything } from "../diff/drawing.ts";
 
@@ -38,14 +39,18 @@ export function ThreadCard({ thread, lines, note, listening, change }: Props) {
   const shown = messages.filter((message) => message.text);
 
   if (thread !== known) {
+    const isJustClosed = isClosed(thread) && !isClosed(known);
     setKnown(thread);
-    if (state !== "done" || (!folds && messages.length > known.messages.length)) setOpened("until done");
-    else if (folds && opened === "until done" && !text && !isInUse(id)) setOpened(false);
+    const isNews = isClosed(known) || messages.length > known.messages.length;
+    if (state !== "done" || (!folds && isNews)) setOpened("until done");
+    else if (folds && (opened === "until done" || isJustClosed) && !text && !isInUse(id)) setOpened(false);
   }
 
   useEffect(() => {
     if (hasArrived) writeReply(id, "");
   }, [hasArrived, id]);
+
+  useEffect(() => takeFocus(id, document.getElementById(threadElementId(id))), [id]);
 
   /** Does what a button asks. When it fails, your text stays. */
   async function act(action: ThreadAction, body?: object) {

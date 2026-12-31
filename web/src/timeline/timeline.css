@@ -31,14 +31,16 @@
   top: 3px;
 }
 
+/* In a narrow window the words give way, then these take two lines, and then the line gets shorter. */
 .timeline > button {
-  flex-shrink: 0;
+  flex-shrink: 1e5;
+  min-height: calc(1.5em + 4px);
   padding: 1px 8px;
+  line-height: 1.1;
 }
 
 .timeline-track {
   position: relative;
-  flex-shrink: 0;
   height: 100%;
   container-type: inline-size;
   cursor: pointer;
@@ -62,8 +64,8 @@
   cursor: grab;
 }
 
+/* When you see everything there is no part to move: a drag on the line chooses a new one. */
 .timeline.everything .timeline-band {
-  background: none;
   cursor: pointer;
 }
 
@@ -85,11 +87,6 @@
   background: var(--blue);
 }
 
-.timeline.everything .timeline-dot {
-  border-color: var(--muted);
-  background: var(--muted);
-}
-
 .timeline-handle {
   position: absolute;
   top: 24px;
@@ -100,10 +97,6 @@
   background: var(--blue);
   transform: translate(-50%, -50%);
   cursor: ew-resize;
-}
-
-.timeline.everything .timeline-handle {
-  background: var(--muted);
 }
 
 /* On the place of a review from before a rebase there is no commit. */

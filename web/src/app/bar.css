@@ -12,14 +12,40 @@
   background: var(--page);
 }
 
+/*
+ * What gives way in a narrow window, one after the other: "Copy as text" becomes "Copy", the title gets shorter,
+ * "Looks good" takes two lines, and Code goes under Changes. The numbers for flex-shrink are so far apart
+ * because the next one may only start when the one before it is done.
+ */
 .top-bar button,
 .top-bar a {
+  flex-shrink: 0;
   white-space: nowrap;
 }
 
 .bar-title {
-  flex: 1;
-  min-width: 130px;
+  flex: 1 1e10 130px;
+  min-width: 0;
+}
+
+.top-bar .copy {
+  flex-shrink: 1e15;
+}
+
+.copy-words {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.3em;
+  height: 1lh;
+  overflow: clip;
+}
+
+.top-bar .looks-good {
+  flex-shrink: 1e5;
+  min-height: calc(1.5em + 8px);
+  line-height: 1.25;
+  white-space: normal;
 }
 
 .bar-title h1,
@@ -58,11 +84,14 @@
 
 .tabs {
   display: flex;
-  gap: 4px;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  line-height: 1.25;
 }
 
 .tabs a {
-  padding: 3px 12px;
+  padding: 4.75px 12px;
   border-radius: 8px;
   color: var(--muted);
   text-decoration: none;
@@ -78,7 +107,10 @@
   font-weight: 600;
 }
 
+/* Always whole and in the window. When nothing can give way any more, it stands over what is beside it. */
 .send {
+  position: sticky;
+  right: 8px;
   min-width: 80px;
 }
 
@@ -106,10 +138,6 @@ button.send:hover:not(:disabled) {
   .top-bar button:not(.link),
   .tabs a {
     padding: 3px 8px;
-  }
-
-  .bar-title {
-    min-width: 0;
   }
 
   .bar-title p:has(button) {

@@ -44,6 +44,14 @@ struct Answer {
     text: String,
 }
 
+/// Closing many comments at once. The id is there to undo it.
+#[derive(Deserialize)]
+struct Closing {
+    id: String,
+    #[serde(default)]
+    threads: Vec<String>,
+}
+
 /// "Looks good", for one commit.
 #[derive(Deserialize)]
 struct Verdict {
@@ -151,6 +159,24 @@ pub fn act(
         "reopen" => save_event(data_dir, branch, Event::Reopen { thread: thread_id }),
         _ => Err(Refusal::NotFound("Not found.".into())),
     }
+}
+
+/// Closes these comments. The page names them, so one that came in meanwhile stays open.
+pub fn close_all(data_dir: &Path, branch: &Branch, body: &[u8]) -> Result<(), Refusal> {
+    let Closing { id, threads } = parse(body)?;
+    check_id(&id)?;
+    let conversation = load(data_dir, branch)?;
+    if threads.is_empty() || threads.iter().any(|id| conversation.thread(id).is_none()) {
+        return Err(Refusal::NotFound("There is no such comment.".into()));
+    }
+    save_event(data_dir, branch, Event::CloseAll { id, threads })
+}
+
+/// Undoes one `close_all`.
+pub fn undo_close_all(data_dir: &Path, branch: &Branch, body: &[u8]) -> Result<(), Refusal> {
+    let Closing { id, .. } = parse(body)?;
+    check_id(&id)?;
+    save_event(data_dir, branch, Event::UndoCloseAll { id })
 }
 
 /// Stores a message under a comment. The same message a second time is skipped.
@@ -376,6 +402,65 @@ mod tests {
         assert!(text.contains("Never mind"), "{text}");
         let answers_to = |comment: &str| text.contains(&format!("reply {comment} <<"));
         assert!(answers_to(&other) && !answers_to(ID), "{text}");
+        fs::remove_dir_all(data_dir).unwrap();
+    }
+
+    #[test]
+    fn closing_all_can_be_undone_and_then_every_comment_is_as_before() {
+        let (data_dir, id) = data_dir_with_branch("close-all");
+        let branch = branches::get(&data_dir, &id).unwrap();
+        let ids = ["1", "2", "3", "4"].map(|digit| ID.replace('0', digit));
+        let [received, done, closed, sent] = &ids;
+        let save = |event| conversation::save(&data_dir, &id, &event).unwrap();
+        let states = || {
+            let threads = conversation::load(&data_dir, &id).unwrap().threads;
+            let state = |thread: &Thread| (thread.state, thread.done_by);
+            threads.iter().map(state).collect::<Vec<_>>()
+        };
+        let body_with = |threads: &[String]| {
+            json!({ "id": ID, "threads": threads })
+                .to_string()
+                .into_bytes()
+        };
+        for comment in [received, done, closed] {
+            assert!(send(&data_dir, &branch, &body(comment, "Why?")).is_ok());
+        }
+        receive(&data_dir, &id);
+        save(Event::Reply {
+            thread: done.clone(),
+            text: "Renamed".to_string(),
+            done: true,
+            commit: None,
+        });
+        assert!(act(&data_dir, &branch, closed, "close", b"").is_ok());
+        save(Event::Note {
+            id: "a note".to_string(),
+            place: Default::default(),
+            text: "Look".to_string(),
+        });
+        assert!(send(&data_dir, &branch, &body(sent, "Still waits")).is_ok());
+
+        let before = states();
+        let by_agent = (State::Done, Some(Author::Agent));
+        let by_reviewer = (State::Done, Some(Author::Reviewer));
+        assert!(before.contains(&by_agent) && before.contains(&by_reviewer));
+        let mut all = ids.to_vec();
+        all.push("a note".to_string());
+
+        let unknown = [all.clone(), vec!["unknown".to_string()]].concat();
+        for refused in [&unknown[..], &[]] {
+            assert!(close_all(&data_dir, &branch, &body_with(refused)).is_err());
+        }
+        assert_eq!(states(), before);
+        assert!(close_all(&data_dir, &branch, &body_with(&all)).is_ok());
+        assert_eq!(states(), [by_reviewer; 5]);
+        assert!(undo_close_all(&data_dir, &branch, &body_with(&[])).is_ok());
+        assert_eq!(states(), before);
+
+        let again = json!({ "id": sent, "threads": [sent] }).to_string();
+        assert!(close_all(&data_dir, &branch, again.as_bytes()).is_ok());
+        let (_, text) = receive(&data_dir, &id);
+        assert!(text.contains("Closed by the reviewer"), "{text}");
         fs::remove_dir_all(data_dir).unwrap();
     }
 

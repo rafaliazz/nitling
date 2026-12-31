@@ -1,4 +1,4 @@
-/** The bar at the top, with the title, the tabs, "Looks good", Send, and copying when nobody listens. */
+/** The bar at the top, with the title, the tabs, "Looks good", "Send all", and copying when nobody listens. */
 
 import type { Branch } from "../shared/api.ts";
 import { ago } from "../conversation/conversation.ts";
@@ -17,8 +17,7 @@ type Props = {
   canSayLooksGood: boolean;
   sayLooksGood: () => void;
   readyCount: number;
-  canSend: boolean;
-  send: () => void;
+  sendAll: () => void;
   copyCount: number;
   copyAsText: () => void;
   problem: string;
@@ -66,8 +65,13 @@ export function TopBar(props: Props) {
           Copy as text
         </button>
       )}
-      <button className="send" onClick={props.send} disabled={!props.canSend}>
-        Send{readyCount > 0 && <span className="count">{readyCount}</span>}
+      <button
+        className="send"
+        title="Sends all comments you added on this branch. What you are still writing stays here."
+        onClick={props.sendAll}
+        disabled={readyCount === 0}
+      >
+        Send all{readyCount > 0 && <span className="count">{readyCount}</span>}
       </button>
       {problem && (
         <div className="bar-problem">

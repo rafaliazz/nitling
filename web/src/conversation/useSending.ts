@@ -5,6 +5,7 @@ import { changeThread, sendComments, sendLooksGood, writeAsText } from "../share
 import type { BranchDiff, Thread } from "../shared/api.ts";
 import { readyToSend, withoutArrived } from "./feedback.ts";
 import { readFeedback } from "./storedFeedback.ts";
+import type { Comment } from "./feedback.ts";
 import type { ChangeThread } from "./ThreadCard.tsx";
 
 type Props = {
@@ -16,21 +17,35 @@ type Props = {
   setHint: (hint: string) => void;
 };
 
-/** What is being sent, what went wrong, and the actions of the buttons. */
+/** What the box of a comment needs to send it, and to say how that goes. */
+export type SendingOne = {
+  onTheirWay: string[];
+  problems: Record<string, string>;
+  send: (comment: string) => void;
+};
+
+/**
+ * What is being sent, what went wrong, and the actions of the buttons.
+ * On their way are the ids of comments, or the commit of a "Looks good".
+ */
 export function useSending({ id, diff, threads, unreachable, refresh, setHint }: Props) {
-  const [sending, setSending] = useState(false);
+  const [onTheirWay, setOnTheirWay] = useState<string[]>([]);
   const [notSent, setNotSent] = useState("");
+  const [problems, setProblems] = useState<Record<string, string>>({});
   const [hiddenProblem, hideProblem] = useState("");
   const [sentIds, setSentIds] = useState<string[]>([]);
 
   useEffect(() => {
-    if (!unreachable) setNotSent("");
+    if (unreachable) return;
+    setNotSent("");
+    setProblems({});
   }, [unreachable]);
 
-  /** Sends something, and says what was kept when it fails. */
-  async function send(action: () => Promise<void>, kept: string) {
-    setSending(true);
+  /** Sends something, and gives the reason when it fails. */
+  async function send(ids: string[], action: () => Promise<void>, sayWhyNot: (reason: string) => void) {
+    setOnTheirWay((others) => [...others, ...ids]);
     setNotSent("");
+    setProblems((known) => Object.fromEntries(Object.entries(known).filter(([id]) => !ids.includes(id))));
     hideProblem("");
     setHint("");
     setSentIds([]);
@@ -38,23 +53,42 @@ export function useSending({ id, diff, threads, unreachable, refresh, setHint }:
       await action();
       await refresh();
     } catch (error) {
-      setNotSent(`${kept} ${(error as Error).message}`);
+      sayWhyNot((error as Error).message);
     } finally {
-      setSending(false);
+      setOnTheirWay((others) => others.filter((other) => !ids.includes(other)));
     }
   }
 
-  /**
-   * Sends all finished comments, without the ones that already arrived.
-   * The commit only goes along when you looked at all of it, so a part isn't stored as a review.
-   */
-  function sendReady() {
-    const ready = readyToSend(withoutArrived(readFeedback(), threads), id);
-    if (sending || ready.length === 0) return;
-    send(async () => {
-      await sendComments(id, diff?.isReview ? diff.commit : undefined, ready);
-      setSentIds(ready.map((comment) => comment.id));
-    }, "Not sent, your comments are still here.");
+  /** The finished comments, without the ones that already arrived or are on their way. */
+  const findReady = () => readyToSend(withoutArrived(readFeedback(), threads), id, onTheirWay);
+
+  /** Sends these comments. With a commit, it counts as a review of everything up to there. */
+  function sendThese(comments: Comment[], commit: string | undefined, sayWhyNot: (reason: string) => void) {
+    if (comments.length === 0) return;
+    const ids = comments.map((comment) => comment.id);
+    send(ids, async () => {
+      await sendComments(id, commit, comments);
+      setSentIds(ids);
+    }, sayWhyNot);
+  }
+
+  /** The commit only goes along when you looked at all of it, so a part isn't stored as a review. */
+  function sendAll() {
+    sendThese(findReady(), diff?.isReview ? diff.commit : undefined, (reason) =>
+      setNotSent(`Not sent, your comments are still here. ${reason}`),
+    );
+  }
+
+  /** Sends one comment in the middle of a review. No commit goes along, because you didn't finish that review. */
+  function sendOne(comment: string) {
+    sendThese(findReady().filter((ready) => ready.id === comment), undefined, (reason) =>
+      setProblems((others) => ({ ...others, [comment]: `Not sent, your comment is still here. ${reason}` })),
+    );
+  }
+
+  /** Tells the agent that the code at this commit is fine. */
+  function sayLooksGood(commit: string) {
+    send([commit], () => sendLooksGood(id, commit), (reason) => setNotSent(`Not sent. ${reason}`));
   }
 
   const toCopy = readyToSend(withoutArrived(readFeedback(), threads), id);
@@ -86,16 +120,17 @@ export function useSending({ id, diff, threads, unreachable, refresh, setHint }:
   };
 
   return {
-    sending,
+    isSending: onTheirWay.length > 0,
+    one: { onTheirWay, problems, send: sendOne } satisfies SendingOne,
     notSent,
     hiddenProblem,
     hideProblem,
     sentIds,
-    sendReady,
+    readyCount: findReady().length,
+    sendAll,
     copyCount,
     copyAsText,
-    sayLooksGood: () => send(() => sendLooksGood(id, diff!.commit), "Not sent."),
-    sayLooksGoodAgain: (commit: string) => send(() => sendLooksGood(id, commit), "Not sent."),
+    sayLooksGood,
     changeOwnThread,
   };
 }

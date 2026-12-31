@@ -37,6 +37,14 @@ test("comments that no agent has can be copied, and stay as they are", async () 
   assert.match(nitling("wait", "app-feat"), /Comment 1 of 1\n[^]*This one is sent/);
 });
 
+test("the number of comments stays inside its button in a narrow window", async () => {
+  await page.setViewportSize({ width: 640, height: 600 });
+  const [button, number] = await Promise.all([".send", ".send .count"].map((part) => page.locator(part).boundingBox()));
+  assert.ok(button.x + button.width <= 640);
+  assert.ok(number.x + number.width < button.x + button.width, `${number.x + number.width} in ${button.x + button.width}`);
+  await page.setViewportSize({ width: 1280, height: 720 });
+});
+
 test("the page says it when the browser refuses", async () => {
   await page.evaluate(() => (navigator.clipboard.write = () => Promise.reject(new Error("No"))));
   await copyButton().click();

@@ -16,7 +16,7 @@ export const keyList: [keys: string[], action: string][] = [
   [["d", "F12"], "The same for the name you selected"],
   [["g", "Ctrl+K"], "Go to a branch or file"],
   [["Ctrl+Enter"], "Add the comment or send the reply"],
-  [["Ctrl+Shift+Enter"], "Send your comments"],
+  [["Ctrl+Shift+Enter"], "Send all your comments"],
   [["?"], "Show these keys"],
 ];
 

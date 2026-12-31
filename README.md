@@ -77,7 +77,7 @@ Then run `target/release/nitling setup`.
 This is for Claude Code. For Codex, Cursor, Copilot and others, see [Connect your agent](docs/connect-an-agent.md).
 
 1. Start a new Claude Code session in your project. Let it make something on a branch, and say: "I want to review this."
-2. The page opens in your browser. Drag over line numbers, write a comment, and press `Send`.
+2. The page opens in your browser. Drag over line numbers, write a comment, and press `Send all`.
 3. The agent answers under your comment. Press `Looks good` when you are happy.
 
 Page not there? Open <http://127.0.0.1:26400/>, or look at

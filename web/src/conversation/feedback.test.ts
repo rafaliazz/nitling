@@ -46,3 +46,8 @@ test("a comment you still write in isn't sent, but it counts as not sent", () =>
   assert.deepEqual(readyToSend(more, "one").map(({ id }) => id), ["a"]);
   assert.equal(countUnsent(more, "one"), 2);
 });
+
+test("a comment that is on its way isn't sent again with the others", () => {
+  const two = after(finished, open("b"), write("b", "And this?"), { type: "add", id: "b" });
+  assert.deepEqual(readyToSend(two, "one", ["a"]).map(({ id }) => id), ["b"]);
+});

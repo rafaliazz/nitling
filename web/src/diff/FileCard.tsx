@@ -59,6 +59,7 @@ export function FileCard({
   drafts,
   threads,
   changeThread,
+  sending,
   dispatch,
   isNewest,
   listening,
@@ -90,7 +91,7 @@ export function FileCard({
     return everything ? allLines(everything) : [];
   }, [file, hasQuotes]);
   const placed = usePlacedQuotes(
-    { comments, drafts, threads, changeThread, dispatch, isNewest, listening },
+    { comments, drafts, threads, changeThread, sending, dispatch, isNewest, listening },
     lines,
     view,
     () => setHighlighted([]),

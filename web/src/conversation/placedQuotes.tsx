@@ -10,12 +10,14 @@ import { findPlaces, findPlacesInFile } from "./placement.ts";
 import type { Place } from "./placement.ts";
 import { ThreadCard } from "./ThreadCard.tsx";
 import type { ChangeThread } from "./ThreadCard.tsx";
+import type { SendingOne } from "./useSending.ts";
 
 export type Discussion = {
   comments: Comment[];
   drafts: Record<string, string>;
   threads: Thread[];
   changeThread: ChangeThread;
+  sending: SendingOne;
   dispatch: Dispatch<FeedbackAction>;
   isNewest: boolean;
   listening: boolean;
@@ -32,7 +34,7 @@ export function onlyWhere(
 
 /** The place of every comment, and a function to show one. */
 export function usePlacedQuotes(
-  { comments, drafts, threads, changeThread, dispatch, isNewest, listening }: Discussion,
+  { comments, drafts, threads, changeThread, sending, dispatch, isNewest, listening }: Discussion,
   lines: QuotedLine[],
   view: Quote["view"],
   closeSelection: () => void,
@@ -69,6 +71,7 @@ export function usePlacedQuotes(
         comment={comment}
         lines={lines}
         draft={drafts[id]}
+        sending={sending}
         note={note}
         hint={changed ? undefined : hintFor?.(lines)}
         dispatch={(action) => {

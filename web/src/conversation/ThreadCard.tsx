@@ -9,6 +9,7 @@ import type { QuotedLine } from "../diff/lines.ts";
 import { MessageLine, MessageText } from "./MessageText.tsx";
 import { OldLines } from "./OldLines.tsx";
 import { useReply, writeReply } from "./replies.ts";
+import { takeFocus } from "./sentFocus.ts";
 import { isTypingIn, useTypingBox } from "./typing.ts";
 import { drawEverything } from "../diff/drawing.ts";
 
@@ -42,6 +43,8 @@ export function ThreadCard({ thread, lines, note, listening, change }: Props) {
   useEffect(() => {
     if (hasArrived) writeReply(id, "");
   }, [hasArrived, id]);
+
+  useEffect(() => takeFocus(id, document.getElementById(threadElementId(id))), [id]);
 
   /** Does what a button asks. When it fails, your text stays. */
   async function act(action: ThreadAction, body?: object) {

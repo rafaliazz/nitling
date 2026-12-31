@@ -7,7 +7,7 @@
     "build": "tsc && vite build",
     "check": "tsc",
     "test": "node --test \"src/**/*.test.ts\"",
-    "e2e": "node --test --test-force-exit --test-concurrency=1 e2e/typing.mjs e2e/hostile.mjs e2e/listeners.mjs e2e/panes.mjs e2e/threads.mjs e2e/review.mjs e2e/definitions.mjs e2e/markdown.mjs e2e/sideBySide.mjs e2e/dragging.mjs e2e/pictures.mjs e2e/settings.mjs e2e/uncommitted.mjs e2e/copying.mjs"
+    "e2e": "node --test --test-force-exit --test-concurrency=1 e2e/typing.mjs e2e/hostile.mjs e2e/listeners.mjs e2e/panes.mjs e2e/threads.mjs e2e/review.mjs e2e/definitions.mjs e2e/markdown.mjs e2e/sideBySide.mjs e2e/dragging.mjs e2e/pictures.mjs e2e/settings.mjs e2e/uncommitted.mjs e2e/copying.mjs e2e/sending.mjs"
   },
   "dependencies": {
     "@pierre/diffs": "1.7.3",

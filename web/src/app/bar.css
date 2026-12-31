@@ -120,3 +120,15 @@ button.send:hover:not(:disabled) {
     min-width: 0;
   }
 }
+
+/* Half of a small screen. The number in "Send all" must still fit. */
+@media (max-width: 680px) {
+  .top-bar {
+    gap: 4px;
+  }
+
+  .top-bar button:not(.link),
+  .tabs a {
+    padding: 3px 6px;
+  }
+}

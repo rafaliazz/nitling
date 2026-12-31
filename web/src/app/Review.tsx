@@ -8,7 +8,7 @@ import { Changes } from "../diff/Changes.tsx";
 import { CodeTab } from "../code/CodeTab.tsx";
 import { describeSent, useConversation, waitsForYou } from "../conversation/conversation.ts";
 import { FileList } from "../diff/FileList.tsx";
-import { countUnsent, readyToSend, withoutArrived } from "../conversation/feedback.ts";
+import { countUnsent, withoutArrived } from "../conversation/feedback.ts";
 import type { Feedback } from "../conversation/feedback.ts";
 import { FindInCode } from "../code/FindInCode.tsx";
 import { GoToDefinition } from "../definitions/GoToDefinition.tsx";
@@ -64,7 +64,6 @@ export function Review(props: Props) {
   const threads = conversation?.threads ?? [];
   const reviews = conversation?.reviews ?? [];
   const feedback = withoutArrived(props.feedback, threads);
-  const ready = readyToSend(feedback, id);
   const unreachable = props.listUnreachable || talk.unreachable;
   const problem = loaded.problem || branch.problem;
 
@@ -84,6 +83,7 @@ export function Review(props: Props) {
     threads: canShow ? threads : [],
     drafts: feedback.drafts,
     changeThread: sending.changeOwnThread,
+    sending: sending.one,
     dispatch,
     isNewest: !line || diff?.commit === line.tip,
     listening: branch.listening,
@@ -127,7 +127,7 @@ export function Review(props: Props) {
     ",": () => goToCommit(-1),
     ".": () => goToCommit(1),
     g: () => setGoesTo(true),
-    send: sending.sendReady,
+    send: sending.sendAll,
   });
 
   const barProblem =
@@ -150,7 +150,7 @@ export function Review(props: Props) {
         isPart={shown.isPart}
         showsOlderCommit={showsOlderCommit}
         canSayLooksGood={
-          !sending.sending &&
+          !sending.isSending &&
           Boolean(diff?.isReview && conversation) &&
           loaded.isConfirmed &&
           branch.commit !== null &&
@@ -159,10 +159,9 @@ export function Review(props: Props) {
           shown.looksGoodAt === undefined &&
           countUnsent(feedback, id) === 0
         }
-        sayLooksGood={sending.sayLooksGood}
-        readyCount={ready.length}
-        canSend={!sending.sending && ready.length > 0}
-        send={sending.sendReady}
+        sayLooksGood={() => sending.sayLooksGood(diff!.commit)}
+        readyCount={sending.readyCount}
+        sendAll={sending.sendAll}
         copyCount={branch.listening ? 0 : sending.copyCount}
         copyAsText={sending.copyAsText}
         problem={barProblem === sending.hiddenProblem ? "" : barProblem}
@@ -186,8 +185,8 @@ export function Review(props: Props) {
             threads={conversation?.threads}
             looksGoodAt={shown.looksGoodAt}
             sayLooksGoodAgain={
-              shown.receivedLooksGood && !sending.sending && countUnsent(feedback, id) === 0
-                ? () => sending.sayLooksGoodAgain(shown.receivedLooksGood!)
+              shown.receivedLooksGood && !sending.isSending && countUnsent(feedback, id) === 0
+                ? () => sending.sayLooksGood(shown.receivedLooksGood!)
                 : undefined
             }
             unreachable={unreachable}

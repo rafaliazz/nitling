@@ -1,5 +1,4 @@
 .mascot {
-  --edge: light-dark(#38434d, #b9c1c8);
   --red: light-dark(#ee8078, #ec7f78);
   --green: light-dark(#4dbd8b, #4fbf8d);
   width: 44px;
@@ -9,8 +8,8 @@
 }
 
 .mascot.asleep {
-  --red: light-dark(#e3c5c2, #7d5c5a);
-  --green: light-dark(#b4cfc3, #4f7565);
+  --red: light-dark(#d3a8a4, #966e6b);
+  --green: light-dark(#93b5a6, #5f8a78);
 }
 
 .mascot path,
@@ -22,16 +21,17 @@
 
 .mascot .red,
 .mascot .green {
-  stroke: var(--edge);
   stroke-width: 2.6;
 }
 
 .mascot .red {
   fill: var(--red);
+  stroke: var(--red);
 }
 
 .mascot .green {
   fill: var(--green);
+  stroke: var(--green);
 }
 
 .mascot .face {

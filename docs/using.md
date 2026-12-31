@@ -243,7 +243,7 @@ It isn't approval to push. If the agent makes more commits, the page starts with
 `Settings` is at the bottom left. Choose light or dark, inline or side by side, and if you want to
 [hide whitespace changes](#reading-the-changes).
 
-<img src="pictures/page-dark.png" alt="The same page in dark colours.">
+<img src="pictures/settings-menu.png" width="292" alt="The open settings menu above the button Settings, below the list of files. Theme has Light and Dark, and Light is chosen. Changes has Inline and Side by side, and Inline is chosen. Below is a box for Hide whitespace changes, without a check mark.">
 
 Drag the right edge of the left pane, or the line above the files, to make a part bigger or smaller. In `Code` you can also
 drag the edge of the list of files. A double click goes back to the automatic size. With the keyboard: go to the edge with

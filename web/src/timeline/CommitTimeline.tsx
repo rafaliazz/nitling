@@ -2,8 +2,8 @@
 
 import type { KeyboardEvent } from "react";
 import type { Commits, ReviewMoment } from "../shared/api.ts";
-import { between, describeCommit, findGaps, findOldReview, keyDelay, numberAfterKey } from "./timeline.ts";
-import type { Gaps, Range } from "./timeline.ts";
+import { between, describeCommit, findEnds, findOldReview, keyDelay, moveBoth, numberAfterKey } from "./timeline.ts";
+import type { Ends, Range } from "./timeline.ts";
 import { Handle } from "./TimelineParts.tsx";
 import { TimelineTrack, useTrack } from "./TimelineTrack.tsx";
 
@@ -24,7 +24,7 @@ export function CommitTimeline(props: Props) {
   const { line, range, commit, isLoading, hasNewCommits, reviews, earlier, review, show } = props;
   const { commits, tip } = line;
   const count = commits.length;
-  const { to: chosen } = findGaps(line, { to: commit });
+  const { last: chosen } = findEnds(line, { to: commit });
 
   /** Shows a commit, unless it is already there. */
   const choose = (number: number, delay?: number) => {
@@ -32,16 +32,17 @@ export function CommitTimeline(props: Props) {
   };
   const track = useTrack({
     line,
-    chosen: between(chosen, chosen, count),
+    chosen: between(chosen, chosen),
     oldReview: findOldReview(line, [range.from, earlier?.commit]),
+    review,
     isSingle: true,
-    choose: ({ to }: Gaps) => {
-      choose(to);
+    choose: ({ last }: Ends) => {
+      choose(last);
       track.track.current?.querySelector<HTMLElement>("[role=slider]")?.focus({ preventScroll: true });
-      track.showCommit(to);
+      track.showCommit(last);
     },
   });
-  const number = track.gaps.to;
+  const number = track.ends.last;
   const words = describeCommit(line, number, hasNewCommits);
 
   /** Moves the handle with the keys. It loads a moment later, so you can go on. */
@@ -49,9 +50,9 @@ export function CommitTimeline(props: Props) {
     const wanted = numberAfterKey(event.key, number, 1, count);
     if (wanted === undefined) return;
     event.preventDefault();
-    const { to } = between(wanted, wanted, count);
-    choose(to, keyDelay);
-    track.showCommit(to);
+    const { last: next } = moveBoth(track.ends, wanted - number, count);
+    choose(next, keyDelay);
+    track.showCommit(next);
   }
 
   return (
@@ -62,11 +63,11 @@ export function CommitTimeline(props: Props) {
         earlier={earlier}
         review={review}
         whatYouSee="Show the code at that commit"
-        seeReview={(_, gap) => (gap > 0 ? () => choose(gap) : undefined)}
+        seeReview={(_, reviewed) => (reviewed > 0 ? () => choose(reviewed) : undefined)}
       >
         <Handle
           grip="one"
-          left={track.place(number - 0.5)}
+          left={track.place(number)}
           label="Commit to show"
           number={number}
           least={1}

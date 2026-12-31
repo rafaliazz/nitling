@@ -100,7 +100,7 @@ export function TimelineTrack({ on, reviews, earlier, review, seeReview, whatYou
   function besidePoint(at: number): React.CSSProperties {
     const { left, width } = track.current!.getBoundingClientRect();
     const x = share(at) * width;
-    const fits = left + x + widestHint < innerWidth;
+    const fits = left + x + widestHint < document.body.clientWidth;
     return fits ? { left: x - 16 } : { right: width - x - 16 };
   }
 

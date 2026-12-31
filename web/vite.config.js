@@ -6,7 +6,7 @@ import { leftOut } from "./leftOut.js";
 
 export default defineConfig({
   plugins: [react(), leaveOut()],
-  build: { chunkSizeWarningLimit: 1000, target: "esnext" },
+  build: { chunkSizeWarningLimit: 1100, target: "esnext" },
 });
 
 // Their licenses don't fit, or they have none. An empty one keeps the page and the grammars that include it working.

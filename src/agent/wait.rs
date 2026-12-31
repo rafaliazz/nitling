@@ -366,6 +366,7 @@ impl Delivery {
              Answer every comment with the Nitling tool reply and the id in its command. Without that tool, run the \
              command with your answer in place of \"Your answer\", and --done after the id when nothing is left to do \
              or to decide.\n\
+             Keep answers short. The page shows Markdown, with code between ``` lines.\n\
              Then wait again {HOW_TO_WAIT}\n{wait}\n"
         )
     }

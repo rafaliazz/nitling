@@ -133,6 +133,27 @@ fn the_program_says_its_version() {
 }
 
 #[test]
+fn help_after_a_command_shows_the_help_and_changes_nothing() {
+    let data_dir = data_dir_with_branch("help");
+    for arguments in [
+        ["note", "app-feat", "--help"].as_slice(),
+        &["remove", "app-feat", "-h"],
+        &["wait", "-h"],
+        &["--help"],
+    ] {
+        let output = Command::new(PROGRAM)
+            .args(arguments)
+            .env("NITLING_DATA_DIR", &data_dir)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{arguments:?}: {output:?}");
+        assert!(output.stdout.starts_with(b"Usage:"), "{arguments:?}");
+    }
+    assert!(data_dir.join("branches/app-feat.json").exists());
+    fs::remove_dir_all(data_dir).unwrap();
+}
+
+#[test]
 fn a_branch_is_not_stored_when_another_program_has_the_port() {
     let repo = empty_folder("port");
     let git = |arguments: &[&str]| {

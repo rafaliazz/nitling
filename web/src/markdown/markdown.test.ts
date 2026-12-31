@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isOnlyPictures } from "./html.ts";
 import { readLink } from "./links.ts";
-import { partOf, readPage, textOf } from "./parts.ts";
+import { partOf, readMessage, readPage, textOf } from "./parts.ts";
 import type { Node } from "./parts.ts";
 
 const numbers = (text: string) => readPage(text).parts.map(({ first, last }) => [first, last]);
@@ -60,6 +60,38 @@ test("only web, mail, files of the repo and headings are links", () => {
   const words = "[a](javascript:b) [c](data:text/html,d) [e](ftp://a.b) README.md main.rs";
   assert.deepEqual(ofType(words, "link"), []);
   assert.equal(textOf(readPage(words).nodes[0]), words);
+});
+
+test("plain text and code without backticks stay as they are in a message", () => {
+  const texts = [
+    "src/*.ts and src/**/*.ts, *.js and dist/*",
+    "a*b*c, x**2 + y**2, f(*args, **kwargs)",
+    String.raw`.*foo.* ^(.*)/(.*)$ /.*\.ts/ [a-z]*b[0-9]* (a)*(b)*`,
+    "\u3000\u4f60\u597d",
+    "__init__.py, snake_case_names, #123",
+    String.raw`C:\repo\.git and \d+\.\d+, a &lt; b, List<string>, <div>`,
+    "function a() {\n  const b = 1;\n\n  return b;\n}",
+    "    one\n  two   three\n===",
+    "class A:\n    b = 1\n\n    def c(self):\n        return 2",
+    "if (a) {\n\n    b();\n}",
+    "[x]: y",
+    "handlers[name](event), [a](src/a.ts#L2), [b](#c), [d](javascript:e), ![f](g.png)",
+  ];
+  for (const text of texts) assert.equal(readMessage(text).nodes.map(textOf).join("\n\n"), text);
+});
+
+test("a block between blank lines with four spaces is code in a message", () => {
+  const codeIn = (text: string) => all(readMessage(text).nodes).filter(({ type }) => type === "code_block").map(({ text }) => text);
+  assert.deepEqual(codeIn("Example:\n\n    a(1);  // b\n\n      c(22);\n\nMore"), ["a(1);  // b\n\n  c(22);\n"]);
+  assert.deepEqual(codeIn("1. Run:\n\n       npm test"), ["npm test\n"]);
+});
+
+test("a message has the marks that people mean", () => {
+  const types = (text: string) => all(readMessage(text).nodes).map(({ type }) => type);
+  for (const text of ["**src/*.ts**", "**.env** is", "**/api/users** is", "**a_b**", "**Done.** a", "**a()**"]) assert.ok(types(text).includes("strong"), text);
+  assert.deepEqual(types("a\n---\nb").filter((type) => type === "heading" || type === "hr"), ["hr"]);
+  assert.deepEqual(readMessage("# a").nodes.map(({ type, name }) => [type, name]), [["heading", undefined]]);
+  assert.match(readMessage("a\n".repeat(300_000)).problem ?? "", /too long/);
 });
 
 test("HTML is left out only when it says nothing more than its pictures", () => {

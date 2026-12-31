@@ -16,7 +16,8 @@ description: Put your branch on the user's Nitling review page and work through 
    - Change: change the code, or say why not.
    - Question: answer it. Don't change code for it.
    - Commit first, then answer every comment with `reply`. Set `done` when nothing is left to do or to decide, so not when
-     your answer offers a choice. The user reads your answers on the page: don't repeat them in the chat.
+     your answer offers a choice. The user reads your answers on the page, which shows Markdown: keep them short, and don't
+     repeat them in the chat.
 6. Wait again, like in step 4, with the command that came with the comments. When the user says that the review is finished,
    call `finish_review`.
 

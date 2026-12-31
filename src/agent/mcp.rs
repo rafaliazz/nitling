@@ -195,10 +195,10 @@ fn tools() -> Value {
             &["comment", "text"],
             json!({
                 "comment": text("Id of the comment."),
-                "text": text("Your answer: what you changed, or why not. Plain text."),
+                "text": text("Your answer: what you changed, or why not. Keep it short. Markdown is shown."),
                 "done": { "type": "boolean",
                     "description": "True when nothing is left to do or to decide for this comment. Leave it out when your \
-                        answer offers a choice or asks something: the page folds an answer that is done." },
+                        answer offers a choice or asks something: the page folds a change that is done." },
             }),
         ),
         tool(
@@ -210,7 +210,7 @@ fn tools() -> Value {
                 "branch": text("Id of the branch, from request_review."),
                 "file": text("Path in the repo, as in the latest commit."),
                 "lines": text("Line numbers in the latest commit, like 12 or 12-15."),
-                "text": text("The note. Plain text."),
+                "text": text("The note. Keep it short. Markdown is shown."),
             }),
         ),
         tool(

@@ -137,6 +137,38 @@ test("a hostile file runs nothing, loads nothing and hides nothing", async () =>
   assert.deepEqual(asked.filter((url) => !url.startsWith(address) && !url.startsWith("data:")), []);
 });
 
+test("messages are Markdown, an own comment keeps its line ends, and a hostile answer loads nothing", async () => {
+  await page.goto(`${address}#notes-feat`);
+  const answer = "**Done**, in two steps:\n\n1. one\n2. two\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```js\nlet a;\n```";
+  const shown = messageOf(writeNote("notes-feat", "code.js", 1, answer));
+  await shown.locator("pre").scrollIntoViewIfNeeded();
+  await shown.locator("pre span[style]").first().waitFor();
+  const marks = await shown.locator("strong, li, th, td, pre").evaluateAll((all) => all.map((mark) => mark.textContent));
+  assert.deepEqual(marks, ["Done", "one", "two", "a", "b", "1", "2", "let a;"]);
+  await page.locator(".agent-notes").getByText("Done, in two steps:").waitFor();
+
+  await page.getByRole("button", { name: "Comment on the whole branch" }).click();
+  await page.locator("main textarea:focus").fill("One **line**\nand another");
+  await page.keyboard.press("Control+Enter");
+  const own = page.locator(".unsent-comment", { hasText: "and another" });
+  assert.equal(await own.locator(".message-text").innerText(), "One line\nand another");
+  await own.getByRole("button", { name: "Edit" }).click();
+  assert.equal(await page.locator("main textarea:focus").inputValue(), "One **line**\nand another");
+  await page.keyboard.press("Control+Enter");
+
+  const unsafe = messageOf(writeNote("notes-feat", "code.js", 1, hostile));
+  await unsafe.getByText("Hidden\\u{202e} here").waitFor();
+  assert.match(await unsafe.innerText(), /<img src="https:\/\/outside\.example\/a\.png" onerror/);
+  assert.equal(await unsafe.locator("img, script, [onerror], [id], [data-heading]").count(), 0);
+  assert.deepEqual(await unsafe.locator("a").evaluateAll((all) => all.map(({ href }) => href)), ["https://outside.example/a.png", "https://outside.example/c"]);
+  assert.equal(await page.evaluate(() => window.hacked), undefined);
+  assert.deepEqual(asked.filter((url) => !url.startsWith(address) && !url.startsWith("data:")), []);
+});
+
+function messageOf(thread) {
+  return page.locator(`[id="thread-${thread}"] .message-text`);
+}
+
 async function waitUntilOnScreen(row) {
   const isOnScreen = (element) => {
     const { top, bottom } = element.getBoundingClientRect();

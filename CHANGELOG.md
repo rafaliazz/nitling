@@ -9,7 +9,7 @@ Nitling is a page on your own computer where you review the branches of your cod
 **What it can do**
 
 - All branches that wait for you on one page, from all your repos and agents.
-- Comments and questions on lines, with the answers of the agent under them.
+- Comments and questions on lines, with the answers of the agent under them. Both can have Markdown.
 - After new commits, only what is new since your last review.
 - The diff inline, or the old and new code side by side.
 - A settings menu, where you can also hide changes in whitespace.

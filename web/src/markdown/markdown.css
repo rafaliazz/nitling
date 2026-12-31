@@ -8,7 +8,7 @@
   overflow-wrap: anywhere;
 }
 
-.markdown-page :is(p, h1, h2, h3, h4, h5, h6, blockquote, pre, table) {
+:is(.markdown-page, .message-text) :is(p, h1, h2, h3, h4, h5, h6, blockquote, pre, table) {
   margin: 0;
 }
 
@@ -86,7 +86,7 @@ button.add-comment:hover {
   font-size: 15px;
 }
 
-.markdown-page a {
+:is(.markdown-page, .message-text) a {
   color: var(--blue-text);
   text-underline-offset: 2px;
 }
@@ -104,19 +104,19 @@ button.add-comment:hover {
   margin-bottom: 0;
 }
 
-.markdown-page .task {
+:is(.markdown-page, .message-text) .task {
   position: relative;
   list-style: none;
 }
 
-.markdown-page .task > input {
+:is(.markdown-page, .message-text) .task > input {
   position: absolute;
   top: 5px;
   left: -23px;
   margin: 0;
 }
 
-.markdown-page blockquote {
+:is(.markdown-page, .message-text) blockquote {
   padding-left: 14px;
   border-left: 3px solid var(--border);
   color: var(--muted);
@@ -126,19 +126,19 @@ button.add-comment:hover {
   margin-top: 8px;
 }
 
-.markdown-page hr {
+:is(.markdown-page, .message-text) hr {
   margin: 0;
   padding: 11px 0;
   border: 0;
 }
 
-.markdown-page hr::before {
+:is(.markdown-page, .message-text) hr::before {
   content: "";
   display: block;
   border-top: 1px solid var(--border);
 }
 
-.markdown-page code {
+:is(.markdown-page, .message-text) code {
   font: 13px/1.5 var(--mono);
 }
 
@@ -175,7 +175,7 @@ pre.page-source {
   box-decoration-break: clone;
 }
 
-.markdown-page .to-center {
+:is(.markdown-page, .message-text) .to-center {
   text-align: center;
 }
 
@@ -229,6 +229,73 @@ pre.page-source {
 
 .markdown-page > .folded-comments {
   margin-bottom: 14px;
+}
+
+/* A message can be on a page too, so this comes after the page. */
+.message-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.message-text > :not(:first-child),
+.message-text :is(li, blockquote) > :not(:first-child, ul, ol, input + p),
+.message-text li > :is(pre, blockquote, .page-table) {
+  margin-top: 8px;
+}
+
+.message-text :is(h1, h2, h3, h4, h5, h6) {
+  padding: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.message-text :is(h1, h2) {
+  font-size: 15px;
+}
+
+.message-text :is(ul, ol) {
+  margin: 0;
+  padding-left: 24px;
+}
+
+.message-text li > :is(ul, ol),
+.message-text li + li {
+  margin-top: 2px;
+}
+
+.message-text .task > input {
+  top: 4px;
+  left: -20px;
+}
+
+.message-text hr {
+  padding: 3px 0;
+}
+
+.message-text :not(pre) > code {
+  padding: 1px 4px;
+  line-height: 1.4;
+  background: light-dark(#0000000f, #ffffff1a);
+}
+
+.message-text .page-code {
+  padding: 8px 10px;
+  background: var(--surface);
+}
+
+.message-text .page-table {
+  margin-left: 0;
+  margin-bottom: 0;
+  padding: 0;
+}
+
+.message-text table {
+  font-size: 13px;
+  background: var(--surface);
+}
+
+.message-text :is(th, td) {
+  padding: 3px 8px;
 }
 
 @media (max-width: 1050px) {

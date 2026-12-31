@@ -114,12 +114,16 @@ Click the second dot, and the same file is as it was seven commits ago:
 **Send them together.** Your comments wait in your browser, also when you close the page. So read everything first, and change
 your mind as often as you like. `Send` sends the comments of the branch you see.
 
+**Markdown works**, in your comments and in what the agent writes: lists, tables, bold, links and code between backticks. The
+agent gets your text exactly as you typed it.
+
 **Read the answer.** It comes under your comment:
 
 <img src="pictures/comment-and-answer.png" width="828" alt="The question on line 10, and under it the answer of the agent: an address that misses a part isn't used any more, and the form starts empty.">
 
 A reply goes out at once. `Close` folds a comment to one line, and `Reopen` undoes that. When the agent says that it is done,
-the comment folds by itself, but not while you write in it or point at it.
+the comment folds by itself, but not while you write in it or point at it. The answer to a question stays open until you fold or
+close it.
 
 **No answer?** Maybe the agent stopped after it got your comment. Click `Reply` and then `Send again`, and the next agent that
 listens gets it. After 5 minutes without an answer, and with nobody listening, the comment shows that button itself.
@@ -273,6 +277,7 @@ nitling note <id> [--file <path> --line <n> or <n>-<m>]
 nitling remove <id>
 nitling mcp
 nitling --version
+nitling --help
 ```
 
 You need three of them yourself. `setup` [installs or updates Nitling](../README.md#get-it). `serve` starts the page by hand;
@@ -313,6 +318,10 @@ remove the folder. Comments you haven't sent, your settings, and the sizes of th
 If one file is damaged, the rest keeps working and the page names the file.
 
 ## Limits and special files
+
+**Markdown in messages.** A single line end stays, and HTML is shown as text. No pictures are loaded, only their description and
+address are shown. A link to a file is shown as it was written. A message over 512 KB, or with very many or deeply nested parts,
+is plain text.
 
 **The timeline** has the newest 200 commits. A merge is one commit.
 

@@ -95,12 +95,13 @@ More about this command: [Claude Code and MCP](https://code.claude.com/docs/en/m
 ### Let Claude Code use Nitling without asking (optional)
 
 Claude Code can ask you before it runs a command or a tool. If you don't want that for Nitling, allow it in
-`~/.claude/settings.json`, with your own path:
+`~/.claude/settings.json`, with the path that `nitling setup` printed. Keep the `'` around it. The commands of Nitling have them
+too, and without them a path with a space in it, like `C:/Users/Ada Example/...`, is refused:
 
 ```json
 {
   "permissions": {
-    "allow": ["Bash(C:/tools/nitling/nitling.exe *)", "mcp__plugin_nitling_nitling"]
+    "allow": ["Bash('C:/tools/nitling/nitling.exe' *)", "mcp__plugin_nitling_nitling"]
   }
 }
 ```

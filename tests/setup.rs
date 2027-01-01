@@ -172,6 +172,8 @@ fn setup_can_run_again_and_replaces_an_old_version() {
     let command = server["mcpServers"]["nitling"]["command"].as_str().unwrap();
     assert_eq!(Path::new(command), program);
     assert!(!home.skill().exists(), "Claude Code has its own skill");
+    assert!(text(&first).contains("I want to review this"));
+    assert!(!text(&first).contains("Check my review"));
     let asked = home.asked("claude");
     assert!(asked.contains("Ada Example"), "{asked}");
     assert!(
@@ -407,6 +409,33 @@ fn only_our_own_skill_is_replaced() {
     assert_eq!(fs::read_to_string(home.skill()).unwrap(), "mine");
     let folder = home.skill().parent().unwrap().to_owned();
     assert_eq!(fs::read_dir(folder).unwrap().count(), 1, "leftovers");
+}
+
+#[test]
+fn with_every_agent_setup_says_once_what_to_do() {
+    let home = Home::new("setup-all")
+        .with("claude", true)
+        .with("codex", true)
+        .with("cursor", true)
+        .with_copilot("GitHub Copilot CLI 1.0.129.", 0)
+        .with("agy", true)
+        .with("gemini", true);
+    let output = text(&home.setup(PROGRAM.as_ref()));
+    let lines: Vec<&str> = output.lines().collect();
+    assert_eq!(
+        lines[1..7],
+        [
+            "The Claude Code plugin is installed.",
+            "Codex is connected.",
+            "Cursor (Grok Build) is connected.",
+            "Copilot CLI is connected.",
+            "Antigravity CLI is connected.",
+            "Gemini CLI is connected.",
+        ]
+    );
+    for once in ["review skill", "I want to review this", "Check my review"] {
+        assert_eq!(output.matches(once).count(), 1, "{output}");
+    }
 }
 
 #[test]

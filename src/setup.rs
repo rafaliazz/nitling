@@ -90,6 +90,9 @@ pub fn run(port: u16) -> Result<(), String> {
         true => write_skill(),
         false => Ok(None),
     };
+    let is_ready = |agent: &Connection| matches!(agent, Ok(Some(_)));
+    let can_stop_waiting = with_shared_skill.iter().any(is_ready);
+    let can_review = can_stop_waiting || with_own_skill.iter().any(is_ready);
     let mut problems = Vec::new();
     for result in with_own_skill
         .into_iter()
@@ -106,6 +109,14 @@ pub fn run(port: u16) -> Result<(), String> {
             "The page that runs now is still the one from before. Stop it when you are ready, and the next review \
              starts the new one:\n  {command} stop"
         ));
+    }
+    if can_review {
+        print_line(
+            "\nStart a new session, let it make something on a branch, and say: \"I want to review this.\"",
+        );
+    }
+    if can_stop_waiting {
+        print_line("If it stops waiting for your comments, say: \"Check my review.\"");
     }
     print_line(&format!(
         "\nAnother agent? This is the command of the MCP server:\n  {command} mcp\nWhere to put it: {HOW_TO_CONNECT}"
@@ -218,11 +229,7 @@ fn connect_claude_code(folder: &Path) -> Connection {
             return Err(refused("Claude Code", output));
         }
     }
-    Ok(Some(
-        "The Claude Code plugin is installed. Start a new session, let it make something on a branch, \
-         and say: \"I want to review this.\""
-            .to_string(),
-    ))
+    Ok(Some("The Claude Code plugin is installed.".to_string()))
 }
 
 /// Adds the MCP server to Codex, or finds that it is there already.
@@ -250,7 +257,7 @@ fn connect_codex(folder: &Path, program: &Path) -> Connection {
     if !output.status.success() {
         return Err(refused("Codex", output));
     }
-    Ok(Some(connected("Codex")))
+    Ok(Some("Codex is connected.".to_string()))
 }
 
 /// Adds the MCP server to Cursor, which is called Grok Build since November 2026.
@@ -316,14 +323,6 @@ fn connect_gemini(program: &Path) -> Connection {
     add_to_file("Gemini CLI", &file, program)
 }
 
-/// What to do now with an agent that doesn't wake up by itself.
-fn connected(agent: &str) -> String {
-    format!(
-        "{agent} is connected. Start a new session, let it make something on a branch, and say: \"I want to review \
-         this.\" If it stops waiting for your comments, say: \"Check my review.\""
-    )
-}
-
 /// Adds the server to the `mcpServers` in the JSON file of an agent, or finds that it is there already.
 /// A server with another program is from the user and stays, like everything else in the file. A file that isn't plain
 /// JSON isn't changed.
@@ -376,7 +375,7 @@ fn add_to_file(agent: &str, file: &Path, program: &Path) -> Connection {
             let _ = fs::remove_file(&new);
             by_hand(error.to_string())
         })?;
-    Ok(Some(connected(agent)))
+    Ok(Some(format!("{agent} is connected.")))
 }
 
 /// The same JSON with our server as the first one. It is put in the text itself, so all the rest keeps its order and its

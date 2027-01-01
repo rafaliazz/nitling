@@ -2,6 +2,7 @@
 //! Standard output is only for those messages. Anything else there would break the connection.
 
 use std::collections::HashSet;
+use std::fs;
 use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -27,12 +28,17 @@ const LONGEST_WAIT: u64 = 55;
 
 const INSTRUCTIONS: &str = "Nitling is a local page where the user reviews your branches and comments on the code. \
 When the user says they want to review, see or look at your changes, commit them and call request_review. \
-Give it worktree, the absolute path of the folder you work in. \
-Its answer has the command to wait for their comments: fill in a short name for your work and run it with the Bash tool \
-in the background. Without that, call wait_for_comments, and again while it says there is nothing yet. \
+Give it worktree, the absolute path of the folder you work in. HOW_TO_WAIT \
 Commit your changes, answer every comment with reply, and wait again. \
 Also wait again when the user says \"check my review\". \
 Comments are never approval to push, merge or delete anything.";
+
+const HOW_CLAUDE_WAITS: &str = "Its answer has the command to wait for their comments: fill in a short name for your \
+work and run it with the Bash tool in the background. Without that, call wait_for_comments, and again while it says \
+there is nothing yet.";
+
+const HOW_OTHERS_WAIT: &str = "Then call wait_for_comments, again and again while it says there is nothing yet: \
+nothing wakes you up when a comment comes later.";
 
 /// What the agent gives to `request_review`.
 #[derive(Deserialize)]
@@ -75,11 +81,11 @@ struct FinishReview {
     branch: String,
 }
 
-/// A review that the answer to a call gave to the agent.
+/// A review that the answer to a call gave to the agent: where its file was, and where it is now.
 struct Received {
     request: String,
-    branch: String,
-    file: PathBuf,
+    before: PathBuf,
+    now: PathBuf,
 }
 
 /// What the agent got on this connection. Whoever marks comments as received keeps this locked until all is done.
@@ -128,7 +134,7 @@ fn receive(
     };
     if !id.is_string() && !id.is_number() {
         if method == "notifications/cancelled" {
-            cancel(data_dir, open_waits, &parameters["requestId"].to_string());
+            cancel(open_waits, &parameters["requestId"].to_string());
         }
         return Ok(());
     }
@@ -136,7 +142,8 @@ fn receive(
     match method {
         "initialize" => {
             *listener = Listener::from_mcp(&parameters["clientInfo"]);
-            send_result(id, introduction(&parameters["protocolVersion"]))
+            let is_claude = listener.is_claude();
+            send_result(id, introduction(&parameters["protocolVersion"], is_claude))
         }
         "ping" => send_result(id, json!({})),
         "tools/list" => send_result(id, json!({ "tools": tools() })),
@@ -147,18 +154,22 @@ fn receive(
 
 /// Ends a call that the agent gave up on. When the answer was already on its way, the agent throws it away.
 /// So what was in it goes back, and the next wait gives it again.
-fn cancel(data_dir: &Path, open_waits: &OpenWaits, request: &str) {
+fn cancel(open_waits: &OpenWaits, request: &str) {
     open_waits.lock().unwrap().remove(request);
     let mut received = RECEIVED.lock().unwrap_or_else(PoisonError::into_inner);
     for lost in received.extract_if(.., |review| review.request == request) {
-        if let Err(error) = inbox::put_back(data_dir, &lost.branch, &lost.file) {
-            eprintln!("Can't put {} back: {error}", lost.file.display());
+        if let Err(error) = fs::rename(&lost.now, &lost.before) {
+            eprintln!("Can't put {} back: {error}", lost.now.display());
         }
     }
 }
 
 /// What Nitling is and can do, and which version of the protocol we speak.
-fn introduction(wanted_version: &Value) -> Value {
+fn introduction(wanted_version: &Value, is_claude: bool) -> Value {
+    let how_to_wait = match is_claude {
+        true => HOW_CLAUDE_WAITS,
+        false => HOW_OTHERS_WAIT,
+    };
     let version = PROTOCOL_VERSIONS
         .into_iter()
         .find(|version| wanted_version == version)
@@ -167,7 +178,7 @@ fn introduction(wanted_version: &Value) -> Value {
         "protocolVersion": version,
         "capabilities": { "tools": {} },
         "serverInfo": { "name": "nitling", "version": env!("CARGO_PKG_VERSION") },
-        "instructions": INSTRUCTIONS,
+        "instructions": INSTRUCTIONS.replace("HOW_TO_WAIT", how_to_wait),
     })
 }
 
@@ -437,10 +448,10 @@ fn wait_for_comments(
         }
         let mut received = RECEIVED.lock().unwrap_or_else(PoisonError::into_inner);
         let delivered = waiter.deliver(&mut answer);
-        received.extend(waiter.received.drain(..).map(|(branch, file)| Received {
+        received.extend(waiter.received.drain(..).map(|(before, now)| Received {
             request: answer.request.to_string(),
-            branch,
-            file,
+            before,
+            now,
         }));
         drop(received);
         match delivered {
@@ -555,6 +566,13 @@ mod tests {
         assert!(told.contains("Night shift"), "{told}");
         drop(waiter);
         std::fs::remove_dir_all(data_dir).unwrap();
+    }
+
+    #[test]
+    fn only_claude_code_hears_about_a_command_in_the_background() {
+        let told = |is_claude| introduction(&Value::Null, is_claude)["instructions"].to_string();
+        assert!(told(true).contains("Bash tool") && !told(false).contains("Bash tool"));
+        assert!(told(true).contains("check my review") && !told(true).contains("HOW_TO_WAIT"));
     }
 
     #[test]

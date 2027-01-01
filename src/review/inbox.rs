@@ -61,14 +61,6 @@ pub fn mark_received(data_dir: &Path, id: &str, file: &Path) -> io::Result<PathB
     Ok(received)
 }
 
-/// Undoes `mark_received`, for when it turns out that the agent didn't get it. The next wait gives it again.
-pub fn put_back(data_dir: &Path, id: &str, received: &Path) -> io::Result<()> {
-    let name = received.file_name().unwrap_or_default().to_string_lossy();
-    let sent_at = name.split('.').next().unwrap_or_default();
-    let sent = data_dir.join("sent").join(id);
-    fs::rename(received, sent.join(format!("{sent_at}.json")))
-}
-
 /// A time for a new file, always later than the files that are there.
 /// So the order stays right when the clock of the computer is set back.
 pub fn next_time(data_dir: &Path, id: &str) -> Time {

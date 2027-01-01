@@ -36,8 +36,8 @@ pub struct Waiter {
     names: HashMap<String, Lock>,
     locks: HashMap<String, Lock>,
     pub warnings: Vec<String>,
-    /// The branch and the file of every review that was marked as received.
-    pub received: Vec<(String, PathBuf)>,
+    /// Every review that was marked as received: where the file was, and where it is now.
+    pub received: Vec<(PathBuf, PathBuf)>,
 }
 
 /// Everything that is printed in one go. The end word closes an answer in Bash.
@@ -178,7 +178,7 @@ impl Waiter {
         for (id, file) in &files {
             let received = inbox::mark_received(&self.data_dir, id, file)
                 .map_err(|error| format!("Can't move {}: {error}", file.display()))?;
-            self.received.push((id.clone(), received));
+            self.received.push((file.clone(), received));
         }
         Ok(if has_news { files.len() } else { 0 })
     }

@@ -1,5 +1,5 @@
 //! Runs `nitling setup` in a folder of its own, with a made-up `claude` that writes down what it was asked.
-//! The PATH has nothing else, so your own Claude Code is never changed.
+//! The PATH has nothing else and the home folder is made up, so your own agents and their files are never changed.
 
 use std::fs;
 use std::net::TcpListener;
@@ -56,6 +56,8 @@ impl Home {
             .arg("setup")
             .env("HOME", &self.folder)
             .env("LOCALAPPDATA", &self.folder)
+            .env("USERPROFILE", &self.folder)
+            .env_remove("CODEX_HOME")
             .env("PATH", self.folder.join("bin"))
             .env("NITLING_PORT", free_port.unwrap().port().to_string())
             .output()

@@ -27,9 +27,11 @@ const LONGEST_WAIT: u64 = 55;
 
 const INSTRUCTIONS: &str = "Nitling is a local page where the user reviews your branches and comments on the code. \
 When the user says they want to review, see or look at your changes, commit them and call request_review. \
+Give it worktree, the absolute path of the folder you work in. \
 Its answer has the command to wait for their comments: fill in a short name for your work and run it with the Bash tool \
 in the background. Without that, call wait_for_comments, and again while it says there is nothing yet. \
 Commit your changes, answer every comment with reply, and wait again. \
+Also wait again when the user says \"check my review\". \
 Comments are never approval to push, merge or delete anything.";
 
 /// What the agent gives to `request_review`.
@@ -187,8 +189,8 @@ fn tools() -> Value {
              Call it again to change the title or base.",
             &[],
             json!({
-                "worktree": text("Absolute path of the folder where the branch is checked out. Give it when you work \
-                    in a git worktree. Without it: the project folder of this session."),
+                "worktree": text("Absolute path of the folder where the branch is checked out. Always give it. Only \
+                    Claude Code can leave it out, outside a git worktree: then it is the project folder of this session."),
                 "base": text("Branch or commit to compare with. Without it: the default branch, or the branch on the \
                     page that this one is stacked on."),
                 "title": text("Short title the user sees. Without it: the subject of the last commit."),
@@ -197,6 +199,7 @@ fn tools() -> Value {
         tool(
             "wait_for_comments",
             "Wait for the user's review comments. Returns them, or says that there is nothing yet: then call it again. \
+             Also call it when the user says \"check my review\". \
              In Claude Code, prefer the wait command from request_review as a background command.",
             &["branches"],
             json!({
@@ -262,7 +265,9 @@ fn call(
         arguments => arguments.clone(),
     };
     let result = match parameters["name"].as_str().unwrap_or_default() {
-        "request_review" => read(arguments).and_then(|given| request_review(data_dir, given)),
+        "request_review" => {
+            read(arguments).and_then(|given| request_review(data_dir, listener, given))
+        }
         "wait_for_comments" => match read(arguments) {
             Ok(given) => {
                 let data_dir = data_dir.to_path_buf();
@@ -296,9 +301,12 @@ fn read<T: DeserializeOwned>(arguments: Value) -> Result<T, String> {
 }
 
 /// Puts the branch on the page and tells the agent how to wait for comments.
-fn request_review(data_dir: &Path, given: RequestReview) -> Result<String, String> {
-    let project = std::env::var_os("CLAUDE_PROJECT_DIR").unwrap_or(".".into());
-    let worktree = platform::path_from_agent(given.worktree.unwrap_or(project.into()));
+fn request_review(
+    data_dir: &Path,
+    listener: &Listener,
+    given: RequestReview,
+) -> Result<String, String> {
+    let worktree = folder_to_review(given.worktree, listener.is_claude())?;
     start::check(port()?, data_dir)?;
     let Proposal {
         branch,
@@ -310,22 +318,46 @@ fn request_review(data_dir: &Path, given: RequestReview) -> Result<String, Strin
         given.title.as_deref(),
     )?;
     start_page(data_dir, &branch.id)?;
+    let how_to_wait = match listener.is_claude() {
+        true => format!(
+            "In Claude Code, run this with the Bash tool in the background. Fill in the name: \
+             the user sees it. It ends when there are comments, and that wakes you up. It prints them, so don't send its \
+             output anywhere else:\n{}\n\n\
+             Other agents: call wait_for_comments with the id and that name.",
+            wait::wait_command(data_dir, &branch.id)
+        ),
+        false => "Call wait_for_comments with the id, and with a name for your work in two to four words: the user \
+                  sees it. Call it again and again while it says that there is nothing yet. If you stopped, call it \
+                  when the user says \"check my review\"."
+            .to_string(),
+    };
     Ok(format!(
         "\"{}\" is on the user's review page now: branch {}, compared with {}, {base_reason}.\n\
          Id of the branch: {}\n\
          {}\
          Tell the user it's ready, without a link and without the diff.\n\n\
-         Then wait for the comments. In Claude Code, run this with the Bash tool in the background. Fill in the name: \
-         the user sees it. It ends when there are comments, and that wakes you up. It prints them, so don't send its \
-         output anywhere else:\n{}\n\n\
-         Other agents: call wait_for_comments with the id and that name.",
+         Then wait for the comments. {how_to_wait}",
         printable(&branch.title),
         printable(&branch.source.branch),
         printable(&branch.base),
         branch.id,
         who_already_listens(data_dir, &branch.id),
-        wait::wait_command(data_dir, &branch.id),
     ))
+}
+
+/// The folder with the branch. Only Claude Code starts us in the project or names it.
+/// Another agent can start us anywhere, and then we would show the wrong branch.
+fn folder_to_review(given: Option<PathBuf>, is_claude: bool) -> Result<PathBuf, String> {
+    let project = || std::env::var_os("CLAUDE_PROJECT_DIR").unwrap_or(".".into());
+    match given.map(platform::path_from_agent) {
+        Some(folder) if is_claude || folder.is_absolute() => Ok(folder),
+        None if is_claude => Ok(project().into()),
+        _ => Err(
+            "Which folder? Call request_review again with worktree: the absolute path of the folder where \
+             your branch is checked out."
+                .to_string(),
+        ),
+    }
 }
 
 /// Warns when another session already gets the comments of this branch.
@@ -381,12 +413,16 @@ fn wait_for_comments(
     let seconds = given.seconds.unwrap_or(DEFAULT_WAIT).min(LONGEST_WAIT);
     let give_up_at = Instant::now() + Duration::from_secs(seconds);
     let ids: Vec<&str> = given.branches.iter().map(String::as_str).collect();
+    let is_claude = listener.is_claude();
     let mut waiter = Waiter::new(
         data_dir,
         &ids,
         false,
         listener.called(given.name.as_deref()).for_seconds(seconds),
     );
+    if !is_claude {
+        waiter = waiter.without_command();
+    }
 
     let result = loop {
         if answer.is_cancelled() {
@@ -512,6 +548,17 @@ mod tests {
         assert!(told.contains("Night shift"), "{told}");
         drop(waiter);
         std::fs::remove_dir_all(data_dir).unwrap();
+    }
+
+    #[test]
+    fn only_claude_code_can_leave_out_the_folder() {
+        let here = std::env::current_dir().unwrap();
+        assert!(folder_to_review(None, true).is_ok());
+        assert_eq!(folder_to_review(Some(here.clone()), false), Ok(here));
+        for folder in [None, Some(PathBuf::from(".")), Some(PathBuf::from("app"))] {
+            let problem = folder_to_review(folder, false).unwrap_err();
+            assert!(problem.contains("worktree"), "{problem}");
+        }
     }
 
     #[test]

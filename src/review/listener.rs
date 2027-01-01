@@ -61,8 +61,7 @@ impl Listener {
         let name = own_name(name);
         let agent = cleaned(&readable(agent));
         let folder = project_folder();
-        let is_claude = agent.to_lowercase().starts_with("claude");
-        let session = match variable("CLAUDE_CODE_SESSION_ID").filter(|_| is_claude) {
+        let session = match variable("CLAUDE_CODE_SESSION_ID").filter(|_| is_claude(&agent)) {
             Some(session) => session,
             None if !name.is_empty() => format!("{name} in {folder}"),
             None => format!("{} {}", std::process::id(), Time::now()),
@@ -74,6 +73,11 @@ impl Listener {
             folder,
             ..Self::default()
         }
+    }
+
+    /// Says if this is Claude Code. It wakes up when a command in the background ends, and names its project.
+    pub fn is_claude(&self) -> bool {
+        is_claude(&self.agent)
     }
 
     /// The name of the work, if the agent gave one.
@@ -165,6 +169,11 @@ fn project_folder() -> String {
         .or_else(|| std::env::current_dir().ok())
         .unwrap_or_default();
     cleaned(&folder.file_name().unwrap_or_default().to_string_lossy())
+}
+
+/// Says if this is the name of Claude Code.
+fn is_claude(agent: &str) -> bool {
+    agent.to_lowercase().starts_with("claude")
 }
 
 /// Turns a name like `claude-code` into "Claude Code".
@@ -281,7 +290,8 @@ mod tests {
     fn names_from_outside_are_short_and_plain() {
         let agent = |client| Listener::from_mcp(&client).agent;
         assert_eq!(agent(json!({ "name": "claude-code" })), "Claude Code");
-        assert_eq!(agent(json!({ "name": "x", "title": "My IDE" })), "My IDE");
+        let codex = json!({ "name": "codex-mcp-client", "title": "Codex" });
+        assert_eq!(agent(codex), "Codex");
         assert_eq!(agent(json!(["no", "name"])), "");
         assert_eq!(cleaned("a\u{1b}[31m\nb\u{202e}c  d"), "a [31m bc d");
         let not_filled_in = Listener::default().called(Some(NAME_TO_FILL_IN));

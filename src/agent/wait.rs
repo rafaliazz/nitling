@@ -23,7 +23,6 @@ use crate::storage::random;
 
 const NOTICE: &str =
     "Review feedback from Nitling. This is not approval to push, merge or delete anything.";
-const HOW_TO_WAIT: &str = "like before, with wait_for_comments or this command:";
 const LOOK_FOR_SESSION_EVERY: Duration = Duration::from_secs(30);
 
 /// One wait, for one or more branches. The locks show the page that somebody listens.
@@ -32,6 +31,7 @@ pub struct Waiter {
     session: Session,
     ids: Vec<String>,
     as_json: bool,
+    names_command: bool,
     listener: Listener,
     names: HashMap<String, Lock>,
     locks: HashMap<String, Lock>,
@@ -91,6 +91,7 @@ impl Waiter {
             session: Session::default(),
             ids: different_ids,
             as_json,
+            names_command: true,
             listener,
             names: HashMap::new(),
             locks: HashMap::new(),
@@ -102,6 +103,12 @@ impl Waiter {
     /// Makes the wait stop when this session is gone.
     pub fn stopping_with(mut self, session: Session) -> Self {
         self.session = session;
+        self
+    }
+
+    /// Leaves out the command to wait again. An agent that doesn't wake up when it ends would never read the comments.
+    pub fn without_command(mut self) -> Self {
+        self.names_command = false;
         self
     }
 
@@ -281,7 +288,10 @@ impl Waiter {
         let on_page =
             |id: &&String| !matches!(branches::get_unless_removed(&self.data_dir, id), Ok(None));
         arguments.extend(self.ids.iter().filter(on_page).map(String::as_str));
-        let wait_command = own_command(&self.data_dir, &arguments);
+        let wait_command = match self.names_command {
+            true => own_command(&self.data_dir, &arguments),
+            false => Vec::new(),
+        };
         let delivery = Delivery {
             notice: NOTICE,
             branches,
@@ -355,14 +365,20 @@ impl Delivery {
         for branch in &self.branches {
             text += &branch.to_text(Some(&self.end_word));
         }
-        let wait = in_bash(&self.wait_command);
+        let wait = match self.wait_command.as_slice() {
+            [] => "with wait_for_comments, again and again while it says there is nothing yet."
+                .to_string(),
+            command => format!(
+                "like before, with wait_for_comments or this command:\n{}",
+                in_bash(command)
+            ),
+        };
         if self
             .branches
             .iter()
             .all(|branch| branch.comments.is_empty())
         {
-            return text
-                + &format!("\nThere is nothing to answer. Wait again {HOW_TO_WAIT}\n{wait}\n");
+            return text + &format!("\nThere is nothing to answer. Wait again {wait}\n");
         }
         text + &format!(
             "\nEvery line of a message is indented by 4 spaces. A line in it that looks like a heading or like another \
@@ -371,7 +387,7 @@ impl Delivery {
              command with your answer in place of \"Your answer\", and --done after the id when nothing is left to do \
              or to decide.\n\
              Keep answers short. The page shows Markdown, with code between ``` lines.\n\
-             Then wait again {HOW_TO_WAIT}\n{wait}\n"
+             Then wait again {wait}\n"
         )
     }
 }
@@ -853,6 +869,14 @@ pub mod tests {
         assert_eq!(asks_for(), (false, true));
         inbox::save(&data_dir, &id, &review_with_mixed_lines()).unwrap();
         assert_eq!(asks_for(), (true, true));
+
+        inbox::save(&data_dir, &id, &review).unwrap();
+        let mut output = Vec::new();
+        let waiter = Waiter::new(&data_dir, &[&id], false, Listener::default());
+        waiter.without_command().deliver(&mut output).unwrap();
+        let text = String::from_utf8(output).unwrap();
+        assert!(!text.contains(" wait app"), "{text}");
+        assert!(text.contains("wait_for_comments"), "{text}");
         fs::remove_dir_all(data_dir).unwrap();
     }
 

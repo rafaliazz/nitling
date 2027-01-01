@@ -52,9 +52,14 @@ test("it asks first when an agent still has to answer, and leaves a comment that
   await page.locator(".thread", { hasText: "Is this right?" }).waitFor();
   await writeComment(30, "Not sent");
 
-  await closeAll().click();
-  await part().getByText("Close 4 threads? 1 still waits for an answer.").waitFor();
-  await page.keyboard.press("Escape");
+  for (const width of [683, 900, 1280]) {
+    await page.setViewportSize({ width, height: 720 });
+    const height = await rowHeight();
+    await closeAll().click();
+    await part().getByText("Close 4 threads? 1 still waits for an answer.").waitFor();
+    assert.equal(await rowHeight(), height, `at ${width}`);
+    await page.keyboard.press("Escape");
+  }
   assert.equal(await page.locator(".one-line").count(), 2);
 
   await closeAll().click();

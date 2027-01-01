@@ -58,6 +58,7 @@ test("it asks first when an agent still has to answer, and leaves a comment that
     await closeAll().click();
     await part().getByText("Close 4 threads? 1 still waits for an answer.").waitFor();
     assert.equal(await rowHeight(), height, `at ${width}`);
+    assert.ok((await part().boundingBox()).height <= height, `the question fits at ${width}`);
     await page.keyboard.press("Escape");
   }
   assert.equal(await page.locator(".one-line").count(), 2);

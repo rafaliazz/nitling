@@ -270,10 +270,11 @@ fn a_file_of_cursor_that_setup_does_not_understand_is_never_changed() {
             format!(r#""nitling": {{ "type": "stdio", "command": "{program}", "args": ["mcp"] }}"#);
         assert!(problem.contains(&line), "{problem}");
 
-        let added = format!("{{ // mine\n \"mcpServers\": {{ {line} }} }}");
-        let home = home.with_cursor_file(&added);
+        let added = "{ // mine\n \"mcpServers\": { \"nitling\": { \"command\": \"mine\" } } }";
+        let home = home.with_cursor_file(added);
         let output = home.setup(PROGRAM.as_ref());
         assert!(output.status.success(), "{}", text(&output));
+        assert!(text(&output).contains("seems to be connected already"));
         assert_eq!(fs::read_to_string(home.cursor_file()).unwrap(), added);
     }
 }

@@ -247,9 +247,10 @@ fn connect_codex(folder: &Path, program: &Path) -> Connection {
     Ok(Some(connected("Codex")))
 }
 
-/// Adds the MCP server to Cursor, which is called Grok Build since November 2026. It has no command for that.
-/// The app and both of its terminal programs, `cursor-agent` and `grok`, read the same file.
-/// Their commands aren't started: some of them ask questions or install something.
+/// Adds the MCP server to Cursor, which is called Grok Build since November 2026.
+/// The app and both of its terminal programs, `cursor-agent` and `grok`, read the same file, but none of them has a
+/// command that writes it: `cursor --add-mcp` and `grok mcp add` write to other files, for one of the three.
+/// The commands aren't started to find them: some ask questions or install something.
 fn connect_cursor(program: &Path) -> Connection {
     if !["cursor", "grok-build", "cursor-agent", "grok"]
         .into_iter()
@@ -301,11 +302,11 @@ fn add_to_file(agent: &str, file: &Path, server: &str, program: &Path) -> Connec
             ),
         }));
     }
-    // Some agents allow comments in this file. Then the program in it is the only thing to look for.
-    let command = json!(platform::with_slashes(&program.to_string_lossy())).to_string();
-    if known.is_null() && before.contains(&command) {
+    // Some agents allow comments in this file, and then only its text says something.
+    if known.is_null() && before.contains("\"nitling\"") {
         return Ok(Some(format!(
-            "{agent} seems to be connected already: this program is in {shown}."
+            "{agent} seems to be connected already, but setup can't read all of {shown}. Look if \"nitling\" is like this \
+             there:\n  \"nitling\": {server}"
         )));
     }
     let after = with_server(&before, server).map_err(by_hand)?;

@@ -196,7 +196,8 @@ documentation says. Tell us in an [issue](https://github.com/rafaliazz/nitling/i
 mention it, the command is missing:
 
 - On macOS, open the Command Palette in the app, run "Shell Command: Install 'grok-build' command", and run setup again.
-- With the AppImage on Linux there is no command. [Add Nitling yourself](#cursor-without-setup).
+- On Windows and Linux, open a new terminal and run setup again. The AppImage for Linux has no command.
+- Still nothing? [Add Nitling yourself](#cursor-without-setup).
 - In WSL, setup can find the app of Windows. That one reads the file of your Windows user, so run setup in Windows for it.
 
 Check it, and start a new session after setup:
@@ -208,7 +209,8 @@ Check it, and start a new session after setup:
 | `cursor-agent` | `cursor-agent mcp list` says `nitling: ready` |
 
 **It doesn't wake up when you send a comment.** It gets your comments while it waits, and it asks Nitling again and again. When
-it has stopped, your comments are kept. Say "check my review", and it gets them.
+it has stopped, your comments are kept. Say "check my review", and it gets them. `grok` can wake up when a command in the
+background ends, but Nitling doesn't use that yet.
 
 What else is good to know:
 
@@ -236,7 +238,8 @@ has comments, it changes nothing and prints the line to add under `mcpServers`. 
 }
 ```
 
-For only one project, put it in `.cursor/mcp.json` in that project.
+For only one project, put it in `.cursor/mcp.json` in that project. Did setup not find Cursor at all? Then the skill isn't there
+either, so put the text under [What the agent should do](#what-the-agent-should-do) in the `AGENTS.md` of your project.
 
 Source: [MCP](https://docs.grok.com/build/agents-window/mcp), [skills](https://docs.grok.com/build/agents-window/skills) and
 [what is read from your home folder](https://docs.grok.com/build/agents-window/customize-cursor#what-each-surface-reads-from-your-home-folder).

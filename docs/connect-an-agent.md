@@ -5,13 +5,15 @@ Your agent puts its branch on your Nitling page, waits for your comments, and an
 | You use | Do this | It works when |
 |---|---|---|
 | Claude Code | [Run `nitling setup`](#claude-code) | `claude mcp list` says `✔ Connected` |
-| Another agent with MCP, like Codex, Cursor or Copilot | [Add Nitling to its settings](#other-agents-with-mcp) | its list of MCP servers has `nitling` with six tools |
+| Codex | [Run `nitling setup`](#codex) | `codex mcp list` has `nitling`, and `/mcp` in a session shows six tools |
+| Another agent with MCP, like Cursor or Copilot | [Add Nitling to its settings](#other-agents-with-mcp) | its list of MCP servers has `nitling` with six tools |
 | Any other agent that can run commands | [Give it the commands](#any-agent-with-a-command-line) | `nitling add .` says `It's on the review page now.` |
 
 Then say "I want to review this" to your agent. The branch appears on the page, and an agent that listens has a small face
 there.
 
-First [get Nitling](../README.md#get-it). `nitling setup` prints the path of the program:
+First [get Nitling](../README.md#get-it). `nitling setup` connects every agent from the first two rows that it finds, and prints
+the path of the program:
 
 | System | Program |
 |---|---|
@@ -23,6 +25,7 @@ only `nitling`, write the full path too: setup doesn't change your PATH. Forward
 doubling every `\` in JSON.
 
 - [Claude Code](#claude-code)
+- [Codex](#codex)
 - [Other agents with MCP](#other-agents-with-mcp)
 - [Any agent with a command line](#any-agent-with-a-command-line)
 - [What the agent should do](#what-the-agent-should-do): text to paste in your `AGENTS.md` or `CLAUDE.md`
@@ -56,7 +59,8 @@ claude plugin uninstall nitling@nitling-local
 claude plugin marketplace remove nitling-local
 ```
 
-Then close your agent sessions, stop the page, and delete the folder of the program:
+Did setup connect Codex too? Then [remove it there](#remove-it-from-codex) as well. Close your agent sessions, stop the page, and
+delete the folder of the program:
 
 | System | Stop the page | Delete this folder |
 |---|---|---|
@@ -117,15 +121,39 @@ too, and without them a path with a space in it, like `C:/Users/Ada Example/...`
 Without the plugin, the second one is `mcp__nitling`. This allows every Nitling command and tool, also to take a branch off
 the page and to stop the page. It says nothing about other commands, like a push.
 
-## Other agents with MCP
+## Codex
 
-Nitling is a local MCP server, also called "stdio": your agent starts `nitling mcp` itself. There is no address and no key.
+`nitling setup` connects Codex when it finds the command `codex`. It adds the MCP server, and a skill that tells Codex how a
+review goes. We tried this with the real Codex 0.180 and a made-up model, and **nobody has done a whole review with it yet**. Tell
+us in an [issue](https://github.com/rafaliazz/nitling/issues) how it goes.
 
-The formats below come from the documentation of each program, in December 2026. **We haven't tried these programs with
-Nitling yet.** Tell us in an [issue](https://github.com/rafaliazz/nitling/issues) if one doesn't work. On Linux and macOS
-only the path of the program is different.
+Check it, and start a new session after setup:
 
-### Codex
+```bash
+codex mcp list
+```
+
+`/mcp` in a session shows `nitling` with six tools, and the skill is called `nitling-review`.
+
+**Codex doesn't wake up by itself.** It gets your comments while it waits, and it asks Nitling again and again. When it has
+stopped, your comments are kept. Say "check my review", and it gets them.
+
+What else is good to know:
+
+- With its usual settings, Codex asks you before it takes a branch off the page, and not for the other tools of Nitling.
+- On Windows, the page closes together with the Codex session that started it. Your comments stay. The page is back at the next
+  review, or when you run `nitling serve` yourself.
+- Codex doesn't give your variables to Nitling. If you use `NITLING_PORT` or `NITLING_DATA_DIR`, or `XDG_DATA_HOME` on Linux, put
+  them in `~/.codex/config.toml` too:
+
+  ```toml
+  [mcp_servers.nitling.env]
+  NITLING_PORT = "26500"
+  ```
+
+### Codex without setup
+
+A server that you added yourself stays as it is: setup sees that it has another program, and tells you. This is the command:
 
 ```bash
 codex mcp add nitling -- C:/tools/nitling/nitling.exe mcp
@@ -139,7 +167,26 @@ command = "C:/tools/nitling/nitling.exe"
 args = ["mcp"]
 ```
 
-`codex mcp list` shows it, and `/mcp` does in a session. Source: [Codex and MCP](https://learn.chatgpt.com/docs/extend/mcp?surface=cli).
+Source: [Codex and MCP](https://learn.chatgpt.com/docs/extend/mcp?surface=cli) and
+[skills](https://learn.chatgpt.com/docs/build-skills?surface=cli).
+
+### Remove it from Codex
+
+```bash
+codex mcp remove nitling
+```
+
+Then delete the folder `~/.agents/skills/nitling-review`, on Windows `%USERPROFILE%\.agents\skills\nitling-review`. Setup writes
+its file there again each time, so changes that you make in it get lost. The program itself goes away
+[like for Claude Code](#remove-it).
+
+## Other agents with MCP
+
+Nitling is a local MCP server, also called "stdio": your agent starts `nitling mcp` itself. There is no address and no key.
+
+The formats below come from the documentation of each program, in December 2026. **We haven't tried these programs with
+Nitling yet.** Tell us in an [issue](https://github.com/rafaliazz/nitling/issues) if one doesn't work. On Linux and macOS
+only the path of the program is different.
 
 ### Cursor
 
@@ -259,7 +306,7 @@ first. Call it again to change the title or the base.
 
 | Input | | |
 |---|---|---|
-| `worktree` | optional | Absolute path of the folder with the branch. **Always give it**: without it, Nitling uses the project folder in Claude Code, and the folder where the server was started in other clients. |
+| `worktree` | needed, except in Claude Code | Absolute path of the folder with the branch. **Always give it**: without it, Nitling uses the project folder in Claude Code, and asks for it in other clients. |
 | `base` | optional | Branch or commit to compare with. Otherwise the default branch, or the branch on the page that this one was made from. |
 | `title` | optional | Otherwise the subject of the last commit. |
 
@@ -278,7 +325,9 @@ Then wait for the comments. In Claude Code, run this with the Bash tool in the b
 Other agents: call wait_for_comments with the id and that name.
 ```
 
-If somebody already waits for this branch, the answer says who, so that the agent doesn't start a second wait.
+Another client than Claude Code doesn't get that command, because it wouldn't wake up when the command ends. It hears to call
+`wait_for_comments` again and again. If somebody already waits for this branch, the answer says who, so that the agent doesn't
+start a second wait.
 
 ### `wait_for_comments`
 
@@ -432,6 +481,7 @@ Then wait again like before, with wait_for_comments or this command:
 'C:/tools/nitling/nitling.exe' wait --as Rounding webshop-fix-rounding
 ````
 
+- `wait_for_comments` only gives the `wait` command at the end to Claude Code. Other agents hear to call the tool again.
 - With the tool `reply`, give the id that is in the command. Otherwise run the command as it is, with the answer in place of
   `Your answer`. The word that ends the answer, `END_...`, is new every time. So code in an answer can't end it early.
 - The line numbers belong to the commit that is named. After new commits they can be different.
@@ -488,7 +538,7 @@ like "Codex in webshop". With MCP the name of the agent is the `title` or `name`
 
 **Waiting longer than a tool may take.** Many clients stop a tool after a time. Codex does that after 60 seconds, for
 example. So `wait_for_comments` stops by itself after 45 seconds and says "Nothing yet", and the agent calls it again. Give a
-smaller `seconds` if your client stops earlier. If the client cancels the call, no comment is lost. An agent that can run a
+smaller `seconds` if your client stops earlier. If the client cancels the call, no comment is lost: the next wait gives it again. An agent that can run a
 command in the background should use `nitling wait` instead: it waits for hours, and the agent is free.
 
 Between two calls of `wait_for_comments` the page can say "Nobody is listening" for a moment. Comments are kept.

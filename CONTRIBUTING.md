@@ -75,8 +75,8 @@ npm --prefix web run e2e
 - `navigation`: keys, jumps and addresses
 - `shared`: talks to the server, and small things that are used everywhere
 
-`web/e2e` has the browser tests, `integrations/claude-code` the plugin, `npm` what the npm packages have, and `docs` the
-documentation.
+`web/e2e` has the browser tests, `integrations/claude-code` the plugin, `integrations/agents` the skill for other agents, `npm`
+what the npm packages have, and `docs` the documentation.
 
 `scripts/pictures.mjs` makes every picture in `docs/pictures`, from the made-up projects in `scripts/made-up-shop.mjs`. After a
 change that you can see on the page, build the page and the program, run this, and look at the pictures:

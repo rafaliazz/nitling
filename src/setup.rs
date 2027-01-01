@@ -68,7 +68,11 @@ pub fn run(port: u16) -> Result<(), String> {
         false => shown,
     };
     let with_own_skill = [connect_claude_code(&folder)];
-    let with_shared_skill = [connect_codex(&folder, &program), connect_cursor(&program)];
+    let with_shared_skill = [
+        connect_codex(&folder, &program),
+        connect_cursor(&program),
+        connect_copilot(&folder, &program),
+    ];
     let is_found = |agent: &Connection| !matches!(agent, Ok(None));
     if !with_own_skill
         .iter()
@@ -76,8 +80,8 @@ pub fn run(port: u16) -> Result<(), String> {
         .any(is_found)
     {
         print_line(
-            "No agent was found that setup can connect: Claude Code, Codex or Cursor (Grok Build). When you have one, \
-             run setup again.",
+            "No agent was found that setup can connect: Claude Code, Codex, Cursor (Grok Build) or Copilot CLI. When \
+             you have one, run setup again.",
         );
     }
     let skill = match with_shared_skill.iter().any(is_found) {
@@ -258,10 +262,31 @@ fn connect_cursor(program: &Path) -> Connection {
     {
         return Ok(None);
     }
-    let command = json!(platform::with_slashes(&program.to_string_lossy()));
-    let server = format!(r#"{{ "type": "stdio", "command": {command}, "args": ["mcp"] }}"#);
-    let file = in_home(".cursor/mcp.json")?;
-    add_to_file("Cursor (Grok Build)", &file, &server, program)
+    add_to_file(
+        "Cursor (Grok Build)",
+        &in_home(".cursor/mcp.json")?,
+        program,
+    )
+}
+
+/// Adds the MCP server to Copilot CLI, in the file that VS Code reads too.
+/// `copilot mcp add` isn't used: it writes the whole file again, without the comments and the keys that it doesn't know.
+/// The command has to say who it is. VS Code has a `copilot` too, which only offers to install the real one, and AWS has
+/// another program with this name.
+fn connect_copilot(folder: &Path, program: &Path) -> Connection {
+    let is_real = |answer: Output| {
+        answer.status.success()
+            && String::from_utf8_lossy(&answer.stdout).contains("GitHub Copilot CLI")
+    };
+    if !ask("copilot", folder, &["--version"])?.is_some_and(is_real) {
+        return Ok(None);
+    }
+    let own_folder = std::env::var_os("COPILOT_HOME").filter(|folder| !folder.is_empty());
+    let file = match own_folder {
+        Some(own_folder) => Path::new(&own_folder).join("mcp-config.json"),
+        None => in_home(".copilot/mcp-config.json")?,
+    };
+    add_to_file("Copilot CLI", &file, program)
 }
 
 /// What to do now with an agent that doesn't wake up by itself.
@@ -275,7 +300,9 @@ fn connected(agent: &str) -> String {
 /// Adds the server to the `mcpServers` in the JSON file of an agent, or finds that it is there already.
 /// A server with another program is from the user and stays, like everything else in the file. A file that isn't plain
 /// JSON isn't changed.
-fn add_to_file(agent: &str, file: &Path, server: &str, program: &Path) -> Connection {
+fn add_to_file(agent: &str, file: &Path, program: &Path) -> Connection {
+    let command = json!(platform::with_slashes(&program.to_string_lossy()));
+    let server = format!(r#"{{ "type": "stdio", "command": {command}, "args": ["mcp"] }}"#);
     let shown = platform::with_slashes(&file.to_string_lossy());
     let by_hand = |reason: String| {
         format!(
@@ -309,7 +336,7 @@ fn add_to_file(agent: &str, file: &Path, server: &str, program: &Path) -> Connec
              there:\n  \"nitling\": {server}"
         )));
     }
-    let after = with_server(&before, server).map_err(by_hand)?;
+    let after = with_server(&before, &server).map_err(by_hand)?;
 
     let folder = real.parent().unwrap_or(&real);
     let permissions = fs::metadata(&real).map(|file| file.permissions()).ok();

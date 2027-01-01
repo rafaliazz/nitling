@@ -5,7 +5,7 @@ const { spawn } = require("node:child_process");
 const system = `${process.platform}-${process.arch}`;
 let program;
 try {
-  program = require.resolve(`nitling-${system}/nitling${process.platform === "win32" ? ".exe" : ""}`);
+  program = require.resolve(`@rafaliazz/nitling-${system}/nitling${process.platform === "win32" ? ".exe" : ""}`);
 } catch {
   console.error(
     `npm has no Nitling program for this system (${system}), or left it out because of --omit=optional.\n` +

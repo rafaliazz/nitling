@@ -75,7 +75,7 @@ npm --prefix web run e2e
 - `navigation`: keys, jumps and addresses
 - `shared`: talks to the server, and small things that are used everywhere
 
-`web/e2e` has the browser tests, `integrations/claude-code` the plugin, `npm` what the npm package `nitling` has, and `docs` the
+`web/e2e` has the browser tests, `integrations/claude-code` the plugin, `npm` what the npm packages have, and `docs` the
 documentation.
 
 `scripts/pictures.mjs` makes every picture in `docs/pictures`, from the made-up projects in `scripts/made-up-shop.mjs`. After a
@@ -126,12 +126,13 @@ account with two-factor authentication. Do this before the repo is public and be
 `npx nitling setup`, and until then anybody can take the name `nitling`.
 
 1. Download `npm` from the page of the workflow run of the tag, within 30 days, and unpack it. It has five packages.
-2. Run this there. `nitling` comes last, because it needs the others:
+2. Run this there, with the npm account `rafaliazz`, because the programs are in its scope, like
+   `@rafaliazz/nitling-win32-x64`. `nitling` comes last, because it needs the others:
 
    ```bash
    npm login
-   for name in nitling-win32-x64 nitling-linux-x64 nitling-darwin-arm64 nitling-darwin-x64 nitling; do
-     npm publish "./$name-0.1.0.tgz"
+   for name in rafaliazz-nitling-win32-x64 rafaliazz-nitling-linux-x64 rafaliazz-nitling-darwin-arm64 rafaliazz-nitling-darwin-x64 nitling; do
+     npm publish "./$name-0.1.0.tgz" || break
    done
    ```
 
@@ -143,7 +144,7 @@ Do the rest right before the second release, because npm forgets a trusted workf
 2. Let npm trust the workflow. This needs npm 11.15 or newer:
 
    ```bash
-   for name in nitling-win32-x64 nitling-linux-x64 nitling-darwin-arm64 nitling-darwin-x64 nitling; do
+   for name in @rafaliazz/nitling-win32-x64 @rafaliazz/nitling-linux-x64 @rafaliazz/nitling-darwin-arm64 @rafaliazz/nitling-darwin-x64 nitling; do
      npm trust github "$name" --repo rafaliazz/nitling --file release.yml --env npm --allow-publish --yes
    done
    ```

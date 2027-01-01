@@ -1,4 +1,4 @@
-//! Runs `nitling setup` in a folder of its own, with a made-up `claude` that writes down what it was asked.
+//! Runs `nitling setup` in a folder of its own, with made-up agents that write down what they were asked.
 //! The PATH has nothing else and the home folder is made up, so your own agents and their files are never changed.
 
 use std::fs;
@@ -21,25 +21,44 @@ impl Home {
         Self { folder }
     }
 
-    /// `claude mcp get` finds a server or not, and every other command works or not.
-    fn with_claude(self, knows_nitling: bool, works: bool) -> Self {
-        let (found, done) = (i32::from(!knows_nitling), i32::from(!works));
-        let log = self.folder.join("asked.txt");
-        let log = log.display();
+    /// A made-up agent. `mcp get` shows the server from `knows`, and every other command works or not.
+    fn with(self, agent: &str, works: bool) -> Self {
+        let done = i32::from(!works);
+        let (log, server) = (self.asked_file(agent), self.server_file(agent));
+        let (log, server) = (log.display(), server.display());
         if cfg!(windows) {
             let script = format!(
-                "@echo off\r\necho %*>>\"{log}\"\r\nif \"%1\"==\"mcp\" exit /b {found}\r\necho No plugins today\r\nexit /b {done}\r\n"
+                "@echo off\r\necho %*>>\"{log}\"\r\nif \"%2\"==\"get\" if not exist \"{server}\" exit /b 1\r\nif \"%2\"==\"get\" type \"{server}\"\r\nif \"%2\"==\"get\" exit /b 0\r\necho No {agent} today\r\nexit /b {done}\r\n"
             );
-            fs::write(self.folder.join("bin/claude.cmd"), script).unwrap();
+            fs::write(self.folder.join(format!("bin/{agent}.cmd")), script).unwrap();
         } else {
             let script = format!(
-                "#!/bin/sh\necho \"$@\" >> '{log}'\n[ \"$1\" = mcp ] && exit {found}\necho No plugins today\nexit {done}\n"
+                "#!/bin/sh\necho \"$@\" >> '{log}'\n[ \"$2\" = get ] && exec /bin/cat '{server}'\necho No {agent} today\nexit {done}\n"
             );
-            let file = self.folder.join("bin/claude");
+            let file = self.folder.join("bin").join(agent);
             fs::write(&file, script).unwrap();
             make_executable(&file);
         }
         self
+    }
+
+    /// From now on, this agent has a server `nitling` with this program.
+    fn knows(self, agent: &str, program: &Path) -> Self {
+        let server = serde_json::json!({ "transport": { "command": program } });
+        fs::write(self.server_file(agent), server.to_string()).unwrap();
+        self
+    }
+
+    fn server_file(&self, agent: &str) -> PathBuf {
+        self.folder.join(format!("{agent}-server.json"))
+    }
+
+    fn asked_file(&self, agent: &str) -> PathBuf {
+        self.folder.join(format!("{agent}-asked.txt"))
+    }
+
+    fn skill(&self) -> PathBuf {
+        self.folder.join(".agents/skills/nitling-review/SKILL.md")
     }
 
     fn installed(&self) -> PathBuf {
@@ -64,8 +83,11 @@ impl Home {
             .unwrap()
     }
 
-    fn asked_claude(&self) -> String {
-        fs::read_to_string(self.folder.join("asked.txt")).unwrap_or_default()
+    /// Everything this agent was asked since the last time.
+    fn asked(&self, agent: &str) -> String {
+        let asked = fs::read_to_string(self.asked_file(agent)).unwrap_or_default();
+        let _ = fs::remove_file(self.asked_file(agent));
+        asked
     }
 }
 
@@ -95,7 +117,7 @@ fn version_of(program: &Path) -> String {
 
 #[test]
 fn setup_can_run_again_and_replaces_an_old_version() {
-    let home = Home::new("setup-twice").with_claude(false, true);
+    let home = Home::new("setup-twice").with("claude", true);
     let first = home.setup(PROGRAM.as_ref());
     assert!(first.status.success(), "{}", text(&first));
     fs::write(home.installed(), "an old version").unwrap();
@@ -112,7 +134,8 @@ fn setup_can_run_again_and_replaces_an_old_version() {
     let server: serde_json::Value = serde_json::from_slice(&server).unwrap();
     let command = server["mcpServers"]["nitling"]["command"].as_str().unwrap();
     assert_eq!(Path::new(command), program);
-    let asked = home.asked_claude();
+    assert!(!home.skill().exists(), "Claude Code has its own skill");
+    let asked = home.asked("claude");
     assert!(asked.contains("Ada Example"), "{asked}");
     assert!(
         asked.contains("plugin install nitling@nitling-local"),
@@ -122,25 +145,89 @@ fn setup_can_run_again_and_replaces_an_old_version() {
 
 #[test]
 fn a_nitling_that_was_added_by_hand_stays_the_only_one() {
-    let home = Home::new("setup-by-hand").with_claude(true, true);
+    let mine = Path::new("C:/tools/nitling.exe");
+    let home = Home::new("setup-by-hand")
+        .with("claude", true)
+        .with("codex", true)
+        .knows("claude", mine)
+        .knows("codex", mine);
     let output = home.setup(PROGRAM.as_ref());
     assert!(output.status.success(), "{}", text(&output));
-    assert!(!home.asked_claude().contains("plugin"));
+    assert!(!home.asked("claude").contains("plugin"));
     assert!(text(&output).contains("claude mcp remove"));
+    assert!(!home.asked("codex").contains("mcp add"));
+    assert!(text(&output).contains("codex mcp remove"));
+    assert!(home.skill().exists());
 }
 
 #[test]
-fn the_program_is_installed_when_claude_code_is_missing_or_fails() {
-    let missing = Home::new("setup-no-claude");
+fn codex_is_connected_once_and_gets_the_skill() {
+    let home = Home::new("setup-codex").with("codex", true);
+    let first = home.setup(PROGRAM.as_ref());
+    assert!(first.status.success(), "{}", text(&first));
+    assert!(text(&first).contains("Codex is connected."));
+    assert!(!text(&first).contains("Claude Code"), "{}", text(&first));
+    let program = home.installed().to_string_lossy().replace('\\', "/");
+    let asked = home.asked("codex").replace('"', "");
+    let add = format!("mcp add nitling -- {program} mcp");
+    assert!(asked.contains(&add), "{asked}");
+
+    let installed = home.installed();
+    let home = home.knows("codex", &installed);
+    let second = home.setup(PROGRAM.as_ref());
+    assert!(text(&second).contains("Codex was connected already."));
+    assert!(!text(&second).contains("skill"), "{}", text(&second));
+    assert!(!home.asked("codex").contains("mcp add"));
+}
+
+#[test]
+fn only_our_own_skill_is_replaced() {
+    let home = Home::new("setup-skill").with("codex", true);
+    home.setup(PROGRAM.as_ref());
+    let ours = fs::read_to_string(home.skill()).unwrap();
+    assert!(ours.contains("name: nitling-review"), "{ours}");
+
+    fs::write(home.skill(), ours.replace("Nothing yet", "Old text")).unwrap();
+    home.setup(PROGRAM.as_ref());
+    assert_eq!(fs::read_to_string(home.skill()).unwrap(), ours);
+
+    fs::write(home.skill(), "mine").unwrap();
+    let output = text(&home.setup(PROGRAM.as_ref()));
+    assert!(output.contains("isn't from setup"), "{output}");
+    assert_eq!(fs::read_to_string(home.skill()).unwrap(), "mine");
+    let folder = home.skill().parent().unwrap().to_owned();
+    assert_eq!(fs::read_dir(folder).unwrap().count(), 1, "leftovers");
+}
+
+#[test]
+fn an_agent_that_fails_does_not_stop_the_others() {
+    for (works, fails) in [("claude", "codex"), ("codex", "claude")] {
+        let home = Home::new("setup-one-fails")
+            .with(works, true)
+            .with(fails, false);
+        let output = home.setup(PROGRAM.as_ref());
+        assert!(!output.status.success());
+        let problem = String::from_utf8(output.stderr).unwrap();
+        assert!(problem.contains(&format!("No {fails} today")), "{problem}");
+        let asked = home.asked(works);
+        assert!(asked.contains("mcp add") || asked.contains("plugin install"));
+    }
+}
+
+#[test]
+fn the_program_is_installed_when_there_is_no_agent_or_it_fails() {
+    let missing = Home::new("setup-no-agent");
+    fs::create_dir_all(missing.folder.join(".codex")).unwrap();
     let output = missing.setup(PROGRAM.as_ref());
     assert!(output.status.success(), "{}", text(&output));
-    assert!(text(&output).contains("Claude Code wasn't found"));
+    assert!(text(&output).contains("No agent was found"));
     assert!(missing.installed().exists());
+    assert!(!missing.skill().exists());
 
-    let broken = Home::new("setup-broken-claude").with_claude(false, false);
+    let broken = Home::new("setup-broken-claude").with("claude", false);
     let output = broken.setup(PROGRAM.as_ref());
     assert!(!output.status.success());
-    assert!(text(&output).contains("No plugins today"));
+    assert!(text(&output).contains("No claude today"));
     assert!(broken.installed().exists());
 }
 

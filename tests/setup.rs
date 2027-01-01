@@ -113,6 +113,7 @@ impl Home {
             .env("USERPROFILE", &self.folder)
             .env_remove("CODEX_HOME")
             .env_remove("COPILOT_HOME")
+            .env_remove("GEMINI_CLI_HOME")
             .env("PATH", self.folder.join("bin"))
             .env("NITLING_PORT", free_port.unwrap().port().to_string())
             .output()
@@ -260,6 +261,30 @@ fn copilot_is_connected_once_and_gets_the_skill() {
     assert_eq!(fs::read_to_string(home.copilot_file()).unwrap(), written);
 }
 
+#[test]
+fn both_agents_of_google_are_connected_once_and_get_the_skill() {
+    for (command, name, file) in [
+        ("agy", "Antigravity CLI", ".gemini/config/mcp_config.json"),
+        ("gemini", "Gemini CLI", ".gemini/settings.json"),
+    ] {
+        let home = Home::new(&format!("setup-{command}")).with(command, true);
+        let first = home.setup(PROGRAM.as_ref());
+        assert!(first.status.success(), "{}", text(&first));
+        assert!(text(&first).contains(&format!("{name} is connected.")));
+        assert!(home.skill().exists());
+        let written = fs::read_to_string(home.folder.join(file)).unwrap();
+        let servers: serde_json::Value = serde_json::from_str(&written).unwrap();
+        let program = servers["mcpServers"]["nitling"]["command"].as_str();
+        assert_eq!(Path::new(program.unwrap()), home.installed());
+
+        let second = home.setup(PROGRAM.as_ref());
+        assert!(text(&second).contains(&format!("{name} was connected already.")));
+        let after = fs::read_to_string(home.folder.join(file)).unwrap();
+        assert_eq!(after, written);
+        assert_eq!(home.asked(command), "", "{command} was started");
+    }
+}
+
 /// The first one is from VS Code and offers to install the real one. The second one is from AWS.
 #[test]
 fn another_program_with_the_name_copilot_is_not_an_agent() {
@@ -404,12 +429,15 @@ fn the_program_is_installed_when_there_is_no_agent_or_it_fails() {
     let missing = Home::new("setup-no-agent");
     fs::create_dir_all(missing.folder.join(".codex")).unwrap();
     fs::create_dir_all(missing.folder.join(".cursor")).unwrap();
+    fs::create_dir_all(missing.folder.join(".gemini")).unwrap();
     let output = missing.setup(PROGRAM.as_ref());
     assert!(output.status.success(), "{}", text(&output));
     assert!(text(&output).contains("No agent was found"));
     assert!(missing.installed().exists());
     assert!(!missing.skill().exists());
     assert!(!missing.cursor_file().exists());
+    let gemini = fs::read_dir(missing.folder.join(".gemini")).unwrap();
+    assert_eq!(gemini.count(), 0);
 
     let broken = Home::new("setup-broken-claude").with("claude", false);
     let output = broken.setup(PROGRAM.as_ref());

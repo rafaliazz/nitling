@@ -72,6 +72,8 @@ pub fn run(port: u16) -> Result<(), String> {
         connect_codex(&folder, &program),
         connect_cursor(&program),
         connect_copilot(&folder, &program),
+        connect_antigravity(&program),
+        connect_gemini(&program),
     ];
     let is_found = |agent: &Connection| !matches!(agent, Ok(None));
     if !with_own_skill
@@ -80,8 +82,8 @@ pub fn run(port: u16) -> Result<(), String> {
         .any(is_found)
     {
         print_line(
-            "No agent was found that setup can connect: Claude Code, Codex, Cursor (Grok Build) or Copilot CLI. When \
-             you have one, run setup again.",
+            "No agent was found that setup can connect: Claude Code, Codex, Cursor (Grok Build), Copilot CLI, \
+             Antigravity CLI or Gemini CLI. When you have one, run setup again.",
         );
     }
     let skill = match with_shared_skill.iter().any(is_found) {
@@ -287,6 +289,31 @@ fn connect_copilot(folder: &Path, program: &Path) -> Connection {
         None => in_home(".copilot/mcp-config.json")?,
     };
     add_to_file("Copilot CLI", &file, program)
+}
+
+/// Adds the MCP server to Antigravity CLI, which took the place of Gemini CLI for personal accounts in June 2026.
+/// `agy mcp add` isn't used: it writes the whole file again in another order, without the comments.
+fn connect_antigravity(program: &Path) -> Connection {
+    if !is_on_path("agy") {
+        return Ok(None);
+    }
+    let file = in_home(".gemini/config/mcp_config.json")?;
+    add_to_file("Antigravity CLI", &file, program)
+}
+
+/// Adds the MCP server to Gemini CLI, which goes on for companies and for paid keys.
+/// `gemini mcp add` isn't used: it gives the file another layout, and replaces a server that the user added.
+fn connect_gemini(program: &Path) -> Connection {
+    if !is_on_path("gemini") {
+        return Ok(None);
+    }
+    // This one is the folder above `.gemini`.
+    let own_home = std::env::var_os("GEMINI_CLI_HOME").filter(|folder| !folder.is_empty());
+    let file = match own_home {
+        Some(own_home) => Path::new(&own_home).join(".gemini/settings.json"),
+        None => in_home(".gemini/settings.json")?,
+    };
+    add_to_file("Gemini CLI", &file, program)
 }
 
 /// What to do now with an agent that doesn't wake up by itself.

@@ -32,7 +32,7 @@ npx nitling setup
 ```
 
 This puts Nitling in a folder of your own user, and connects the agents that it finds: Claude Code, Codex, Cursor (now called
-Grok Build) and Copilot CLI. It needs no administrator. To update, run `npx nitling@latest setup`.
+Grok Build), Copilot CLI, Antigravity CLI and Gemini CLI. It needs no administrator. To update, run `npx nitling@latest setup`.
 
 <details>
 <summary>Without Node</summary>

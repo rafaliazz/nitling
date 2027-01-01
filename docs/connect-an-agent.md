@@ -8,6 +8,7 @@ Your agent puts its branch on your Nitling page, waits for your comments, and an
 | Codex | [Run `nitling setup`](#codex) | `codex mcp list` has `nitling`, and `/mcp` in a session shows six tools |
 | Cursor, now called Grok Build | [Run `nitling setup`](#cursor-grok-build) | "MCPs" under "Customize" in the app has `nitling` with six tools |
 | Copilot CLI | [Run `nitling setup`](#copilot-cli-and-vs-code) | `/mcp list` in a session says that `nitling` is connected |
+| Antigravity CLI or Gemini CLI | [Run `nitling setup`](#antigravity-cli-and-gemini-cli) | `/mcp` in a session shows `nitling` with six tools |
 | VS Code without Copilot CLI | [Add Nitling to its file](#vs-code-without-copilot-cli) | `MCP: List Servers` in the Command Palette has `nitling` |
 | Another agent with MCP | [Add Nitling to its settings](#other-agents-with-mcp) | its list of MCP servers has `nitling` with six tools |
 | Any other agent that can run commands | [Give it the commands](#any-agent-with-a-command-line) | `nitling add .` says `It's on the review page now.` |
@@ -15,8 +16,10 @@ Your agent puts its branch on your Nitling page, waits for your comments, and an
 Then say "I want to review this" to your agent. The branch appears on the page, and an agent that listens has a small face
 there.
 
-First [get Nitling](../README.md#get-it). `nitling setup` connects every agent from the first four rows that it finds, and
-prints the path of the program:
+First [get Nitling](../README.md#get-it). `nitling setup` connects every agent from the first five rows that it finds. We
+only did whole reviews with Claude Code. What we tried with the others is in their part below.
+
+Setup also prints the path of the program:
 
 | System | Program |
 |---|---|
@@ -31,6 +34,7 @@ doubling every `\` in JSON.
 - [Codex](#codex)
 - [Cursor (Grok Build)](#cursor-grok-build)
 - [Copilot CLI and VS Code](#copilot-cli-and-vs-code)
+- [Antigravity CLI and Gemini CLI](#antigravity-cli-and-gemini-cli)
 - [Other agents with MCP](#other-agents-with-mcp)
 - [Any agent with a command line](#any-agent-with-a-command-line)
 - [What the agent should do](#what-the-agent-should-do): text to paste in your `AGENTS.md` or `CLAUDE.md`
@@ -65,8 +69,8 @@ claude plugin marketplace remove nitling-local
 ```
 
 Did setup connect other agents too? Then remove it there as well: [Codex](#remove-it-from-codex),
-[Cursor](#remove-it-from-cursor), [Copilot](#remove-it-from-copilot). Close your agent sessions, stop the page, and delete the
-folder of the program:
+[Cursor](#remove-it-from-cursor), [Copilot](#remove-it-from-copilot), [Antigravity and Gemini](#remove-it-from-antigravity-and-gemini).
+Close your agent sessions, stop the page, and delete the folder of the program:
 
 | System | Stop the page | Delete this folder |
 |---|---|---|
@@ -332,6 +336,82 @@ Source: [MCP in Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-
 
 Take `nitling` out of `~/.copilot/mcp-config.json`, on Windows `%USERPROFILE%\.copilot\mcp-config.json`. `copilot mcp remove nitling`
 does that too, but it also takes out your comments in that file. Then delete the folder
+`~/.agents/skills/nitling-review`, unless you use Nitling in another agent. The program itself goes away
+[like for Claude Code](#remove-it).
+
+## Antigravity CLI and Gemini CLI
+
+Google has two agents for the terminal.
+[Since 18 June 2026](https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/),
+Antigravity CLI is the one for personal accounts, free or paid. Gemini CLI goes on for companies and for people who pay for an API
+key. `nitling setup` connects each one that it finds, by the commands `agy` and `gemini`. They read the same skill, which tells them
+how a review goes, but each has its own file for servers:
+
+| You use | Setup adds `nitling` to |
+|---|---|
+| Antigravity CLI | `~/.gemini/config/mcp_config.json` |
+| Gemini CLI | `~/.gemini/settings.json` |
+
+**Nobody has done a whole review with them yet.** With the real Antigravity CLI 1.6.7 and Gemini CLI 0.74.1 on Windows and a made-up
+model, without an account, one round worked in both: the branch on the page, waiting, a comment, and the answer. Tell us in an
+[issue](https://github.com/rafaliazz/nitling/issues) how it goes.
+
+Check it, and start a new session after setup:
+
+- `/mcp` in a session shows `nitling` with six tools. In a terminal, `gemini mcp list` says "Connected". `agy mcp list` only shows
+  what is in the file.
+- **Gemini CLI says "Disabled"?** Then it doesn't trust this folder. Start `gemini` there and choose to trust it. In other folders
+  it starts no servers at all.
+
+**They don't wake up when you send a comment.** They get your comments while they wait, and they ask Nitling again and again. When
+one has stopped, your comments are kept. Say "check my review", and it gets them. Antigravity CLI can wake up when a command in the
+background ends, but Nitling doesn't use that yet.
+
+What else is good to know:
+
+- **Both ask you before they use a tool of Nitling**, also for every wait. In Gemini CLI, choose the answer that allows all tools of
+  `nitling` for this session. To never get the question there, add `"trust": true` behind `args` in its file. For Antigravity CLI,
+  put this in `~/.gemini/antigravity-cli/settings.json`:
+
+  ```json
+  { "permissions": { "allow": ["mcp(nitling/*)"] } }
+  ```
+
+- The Antigravity app reads the same file and the same skill, says its documentation. Setup doesn't look for the app, and **we
+  haven't tried it**. Without `agy`, [add Nitling yourself](#antigravity-and-gemini-without-setup).
+- Did you set `GEMINI_CLI_HOME`? Setup uses that folder, but then Gemini CLI doesn't read the skill in your home folder. Run
+  `gemini skills link ~/.agents/skills/nitling-review` once.
+- To use another port or data folder, add `env` behind `args` in the file, like `"env": { "NITLING_PORT": "26500" }`.
+
+### Antigravity and Gemini without setup
+
+Setup only adds `nitling` to the file and leaves everything else in it as it is. A `nitling` that you added yourself stays too:
+setup sees that it has another program, and tells you. If setup can't read the file, for example because it has comments, it
+changes nothing and prints the line to add under `mcpServers`.
+
+Both also have a command. The one of Antigravity CLI writes the whole file again, and comments in it are gone after that:
+
+```bash
+agy mcp add nitling C:/tools/nitling/nitling.exe mcp
+gemini mcp add --scope user nitling C:/tools/nitling/nitling.exe mcp
+```
+
+Did setup not find the program at all? Then the skill isn't there either, so put the text under
+[What the agent should do](#what-the-agent-should-do) in the `AGENTS.md` of your project, or in `GEMINI.md` for Gemini CLI.
+
+Source: [MCP](https://antigravity.google/docs/mcp), [skills](https://antigravity.google/docs/skills) and
+[permissions](https://antigravity.google/docs/permissions) in Antigravity, and
+[MCP](https://geminicli.com/docs/tools/mcp-server/), [skills](https://geminicli.com/docs/cli/skills/) and
+[trusted folders](https://geminicli.com/docs/cli/trusted-folders/) in Gemini CLI.
+
+### Remove it from Antigravity and Gemini
+
+```bash
+agy mcp remove nitling
+gemini mcp remove --scope user nitling
+```
+
+To keep the comments in the file of Antigravity CLI, take `nitling` out of it yourself. Then delete the folder
 `~/.agents/skills/nitling-review`, unless you use Nitling in another agent. The program itself goes away
 [like for Claude Code](#remove-it).
 
@@ -645,7 +725,8 @@ and `waitCommand` as they are, with the answer on standard input.
 
 **The name of a session.** The page shows who is listening. Give a name with `--as "Rounding"`, or with `name` in
 `wait_for_comments`. The commands that Nitling prints keep the name. Without a name the page shows the agent and its folder,
-like "Codex in webshop". With MCP the name of the agent is the `title` or `name` that the client sends as `clientInfo`.
+like "Codex in webshop". With MCP the name of the agent is the `title` or `name` that the client sends as `clientInfo`,
+without words like `mcp` and `client`.
 
 **Waiting longer than a tool may take.** Many clients stop a tool after a time. Codex does that after 60 seconds, for
 example. So `wait_for_comments` stops by itself after 45 seconds and says "Nothing yet", and the agent calls it again. Give a

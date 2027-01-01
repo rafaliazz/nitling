@@ -61,6 +61,18 @@ impl Home {
         self.folder.join(".agents/skills/nitling-review/SKILL.md")
     }
 
+    /// The file where Cursor looks for servers.
+    fn cursor_file(&self) -> PathBuf {
+        self.folder.join(".cursor/mcp.json")
+    }
+
+    /// Cursor's servers are in a file of the user, and not in an answer of the program.
+    fn with_cursor_file(self, contents: &str) -> Self {
+        fs::create_dir_all(self.folder.join(".cursor")).unwrap();
+        fs::write(self.cursor_file(), contents).unwrap();
+        self
+    }
+
     fn installed(&self) -> PathBuf {
         let folder = match cfg!(windows) {
             true => "Programs/nitling/nitling.exe",
@@ -150,13 +162,18 @@ fn a_nitling_that_was_added_by_hand_stays_the_only_one() {
         .with("claude", true)
         .with("codex", true)
         .knows("claude", mine)
-        .knows("codex", mine);
+        .knows("codex", mine)
+        .with("cursor", true)
+        .with_cursor_file(r#"{"mcpServers":{"nitling":{"command":"C:/tools/nitling.exe"}}}"#);
+    let cursor_file = fs::read_to_string(home.cursor_file()).unwrap();
     let output = home.setup(PROGRAM.as_ref());
     assert!(output.status.success(), "{}", text(&output));
     assert!(!home.asked("claude").contains("plugin"));
     assert!(text(&output).contains("claude mcp remove"));
     assert!(!home.asked("codex").contains("mcp add"));
     assert!(text(&output).contains("codex mcp remove"));
+    assert!(text(&output).contains("take \"nitling\" out of"));
+    assert_eq!(fs::read_to_string(home.cursor_file()).unwrap(), cursor_file);
     assert!(home.skill().exists());
 }
 
@@ -178,6 +195,115 @@ fn codex_is_connected_once_and_gets_the_skill() {
     assert!(text(&second).contains("Codex was connected already."));
     assert!(!text(&second).contains("skill"), "{}", text(&second));
     assert!(!home.asked("codex").contains("mcp add"));
+}
+
+#[test]
+fn cursor_is_connected_once_and_gets_the_skill() {
+    for command in ["cursor", "grok-build", "cursor-agent", "grok"] {
+        let home = Home::new(&format!("setup-{command}")).with(command, true);
+        let first = home.setup(PROGRAM.as_ref());
+        assert!(first.status.success(), "{}", text(&first));
+        assert!(text(&first).contains("Cursor (Grok Build) is connected."));
+        assert!(home.skill().exists());
+        let written = fs::read_to_string(home.cursor_file()).unwrap();
+        let servers: serde_json::Value = serde_json::from_str(&written).unwrap();
+        let server = &servers["mcpServers"]["nitling"];
+        let program = Path::new(server["command"].as_str().unwrap());
+        assert_eq!(program, home.installed());
+        assert_eq!(server["args"], serde_json::json!(["mcp"]));
+
+        let second = home.setup(PROGRAM.as_ref());
+        assert!(text(&second).contains("Cursor (Grok Build) was connected already."));
+        assert_eq!(fs::read_to_string(home.cursor_file()).unwrap(), written);
+        assert_eq!(home.asked(command), "", "Cursor's command was started");
+    }
+}
+
+#[test]
+fn everything_else_in_the_file_of_cursor_stays_as_it_is() {
+    let whole = "{\r\n\t\"z\": 1.0,\r\n\t\"mcpServers\": {\r\n\t\t\"b\": {\"url\":\"x\"},\r\n\t\t\"a\": {}\r\n\t},\r\n\t\"c\": []\r\n}";
+    for (before, start) in [
+        (whole, "{\r\n\t\"z\": 1.0,\r\n\t\"mcpServers\": {\r\n\t\t"),
+        (r#"{"b":"mcpServers {","a":{"mcpServers":{}}}"#, "{"),
+        ("{ \"mcpServers\": {} }", "{ \"mcpServers\": {"),
+        ("{}", "{"),
+    ] {
+        let home = Home::new("setup-cursor-others")
+            .with("cursor", true)
+            .with_cursor_file(before);
+        let output = home.setup(PROGRAM.as_ref());
+        assert!(output.status.success(), "{}", text(&output));
+        let after = fs::read_to_string(home.cursor_file()).unwrap();
+        assert!(after.starts_with(start), "{after}");
+        assert!(after.ends_with(&before[start.len()..]), "{after}");
+
+        let mut expected: serde_json::Value = serde_json::from_str(before).unwrap();
+        let now: serde_json::Value = serde_json::from_str(&after).unwrap();
+        let server = now["mcpServers"]["nitling"].clone();
+        assert!(server["command"].is_string(), "{after}");
+        expected["mcpServers"]["nitling"] = server;
+        assert_eq!(now, expected);
+        let folder = home.cursor_file().parent().unwrap().to_owned();
+        assert_eq!(fs::read_dir(folder).unwrap().count(), 1, "leftovers");
+    }
+}
+
+#[test]
+fn a_file_of_cursor_that_setup_does_not_understand_is_never_changed() {
+    for before in [
+        "{\n  // mine\n  \"mcpServers\": {}\n}",
+        "{ \"mcpServers\": {",
+        "{ \"mcpServers\": [] }",
+        "{ \"mcpServers\": null }",
+        "[]",
+    ] {
+        let home = Home::new("setup-cursor-unclear")
+            .with("cursor", true)
+            .with_cursor_file(before);
+        let output = home.setup(PROGRAM.as_ref());
+        assert!(!output.status.success(), "{}", text(&output));
+        assert_eq!(fs::read_to_string(home.cursor_file()).unwrap(), before);
+        let problem = String::from_utf8(output.stderr).unwrap();
+        let program = home.installed().to_string_lossy().replace('\\', "/");
+        assert!(problem.contains(".cursor/mcp.json"), "{problem}");
+        let line =
+            format!(r#""nitling": {{ "type": "stdio", "command": "{program}", "args": ["mcp"] }}"#);
+        assert!(problem.contains(&line), "{problem}");
+
+        let added = format!("{{ // mine\n \"mcpServers\": {{ {line} }} }}");
+        let home = home.with_cursor_file(&added);
+        let output = home.setup(PROGRAM.as_ref());
+        assert!(output.status.success(), "{}", text(&output));
+        assert_eq!(fs::read_to_string(home.cursor_file()).unwrap(), added);
+    }
+}
+
+/// People who keep their settings in a repo have a link here. The keys of other servers stay hidden from other users.
+#[cfg(unix)]
+#[test]
+fn a_linked_file_of_cursor_stays_a_link_and_private() {
+    use std::os::unix::fs::{PermissionsExt, symlink};
+
+    let home = Home::new("setup-cursor-link")
+        .with("cursor", true)
+        .with_cursor_file("");
+    let mine = home.folder.join("mine.json");
+    fs::write(&mine, "{}").unwrap();
+    fs::set_permissions(&mine, fs::Permissions::from_mode(0o600)).unwrap();
+    fs::remove_file(home.cursor_file()).unwrap();
+    symlink(&mine, home.cursor_file()).unwrap();
+    home.setup(PROGRAM.as_ref());
+    assert!(home.cursor_file().is_symlink());
+    assert!(fs::read_to_string(&mine).unwrap().contains("nitling"));
+    assert_eq!(
+        fs::metadata(&mine).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
+
+    fs::remove_file(&mine).unwrap();
+    let output = home.setup(PROGRAM.as_ref());
+    assert!(!output.status.success(), "{}", text(&output));
+    assert!(home.cursor_file().is_symlink());
 }
 
 #[test]
@@ -218,11 +344,13 @@ fn an_agent_that_fails_does_not_stop_the_others() {
 fn the_program_is_installed_when_there_is_no_agent_or_it_fails() {
     let missing = Home::new("setup-no-agent");
     fs::create_dir_all(missing.folder.join(".codex")).unwrap();
+    fs::create_dir_all(missing.folder.join(".cursor")).unwrap();
     let output = missing.setup(PROGRAM.as_ref());
     assert!(output.status.success(), "{}", text(&output));
     assert!(text(&output).contains("No agent was found"));
     assert!(missing.installed().exists());
     assert!(!missing.skill().exists());
+    assert!(!missing.cursor_file().exists());
 
     let broken = Home::new("setup-broken-claude").with("claude", false);
     let output = broken.setup(PROGRAM.as_ref());

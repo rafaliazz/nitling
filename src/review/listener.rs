@@ -292,6 +292,8 @@ mod tests {
         assert_eq!(agent(json!({ "name": "claude-code" })), "Claude Code");
         let codex = json!({ "name": "codex-mcp-client", "title": "Codex" });
         assert_eq!(agent(codex), "Codex");
+        assert_eq!(agent(json!({ "name": "Cursor" })), "Cursor");
+        assert_eq!(agent(json!({ "name": "cursor-vscode" })), "Cursor Vscode");
         assert_eq!(agent(json!(["no", "name"])), "");
         assert_eq!(cleaned("a\u{1b}[31m\nb\u{202e}c  d"), "a [31m bc d");
         let not_filled_in = Listener::default().called(Some(NAME_TO_FILL_IN));

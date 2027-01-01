@@ -2,11 +2,13 @@
 //! It downloads nothing, needs no administrator, and doesn't touch the comments.
 //! Every agent has one function, and `run` has the list of them.
 
+use std::collections::HashMap;
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
+use serde_json::value::RawValue;
 use serde_json::{Value, json};
 
 use crate::server::start;
@@ -66,7 +68,7 @@ pub fn run(port: u16) -> Result<(), String> {
         false => shown,
     };
     let with_own_skill = [connect_claude_code(&folder)];
-    let with_shared_skill = [connect_codex(&folder, &program)];
+    let with_shared_skill = [connect_codex(&folder, &program), connect_cursor(&program)];
     let is_found = |agent: &Connection| !matches!(agent, Ok(None));
     if !with_own_skill
         .iter()
@@ -74,7 +76,8 @@ pub fn run(port: u16) -> Result<(), String> {
         .any(is_found)
     {
         print_line(
-            "No agent was found that setup can connect: Claude Code or Codex. When you have one, run setup again.",
+            "No agent was found that setup can connect: Claude Code, Codex or Cursor (Grok Build). When you have one, \
+             run setup again.",
         );
     }
     let skill = match with_shared_skill.iter().any(is_found) {
@@ -152,13 +155,7 @@ fn replace(
     let new = unused().map_err(io::Error::other)?;
     let old = unused().map_err(io::Error::other)?;
 
-    let mut unfinished = File::create(&new)?;
-    unfinished.write_all(contents)?;
-    unfinished.sync_all()?;
-    drop(unfinished);
-    if let Some(permissions) = permissions {
-        fs::set_permissions(&new, permissions)?;
-    }
+    write_new(&new, contents, permissions)?;
     if fs::rename(&new, file).is_ok() {
         return Ok(());
     }
@@ -166,6 +163,17 @@ fn replace(
     fs::rename(&new, file).inspect_err(|_| {
         let _ = fs::rename(&old, file);
     })
+}
+
+/// Writes a whole file and waits until it is really on the disk. The permissions come first, because the contents can be
+/// secret.
+fn write_new(file: &Path, contents: &[u8], permissions: Option<fs::Permissions>) -> io::Result<()> {
+    let mut unfinished = File::create(file)?;
+    if let Some(permissions) = permissions {
+        fs::set_permissions(file, permissions)?;
+    }
+    unfinished.write_all(contents)?;
+    unfinished.sync_all()
 }
 
 /// Clears away old programs. One that still runs can't be removed on Windows, so that is for the next time.
@@ -236,11 +244,128 @@ fn connect_codex(folder: &Path, program: &Path) -> Connection {
     if !output.status.success() {
         return Err(refused("Codex", output));
     }
-    Ok(Some(
-        "Codex is connected. Start a new session, let it make something on a branch, and say: \"I want to review \
+    Ok(Some(connected("Codex")))
+}
+
+/// Adds the MCP server to Cursor, which is called Grok Build since November 2026. It has no command for that.
+/// The app and both of its terminal programs, `cursor-agent` and `grok`, read the same file.
+/// Their commands aren't started: some of them ask questions or install something.
+fn connect_cursor(program: &Path) -> Connection {
+    if !["cursor", "grok-build", "cursor-agent", "grok"]
+        .into_iter()
+        .any(is_on_path)
+    {
+        return Ok(None);
+    }
+    let command = json!(platform::with_slashes(&program.to_string_lossy()));
+    let server = format!(r#"{{ "type": "stdio", "command": {command}, "args": ["mcp"] }}"#);
+    let file = in_home(".cursor/mcp.json")?;
+    add_to_file("Cursor (Grok Build)", &file, &server, program)
+}
+
+/// What to do now with an agent that doesn't wake up by itself.
+fn connected(agent: &str) -> String {
+    format!(
+        "{agent} is connected. Start a new session, let it make something on a branch, and say: \"I want to review \
          this.\" If it stops waiting for your comments, say: \"Check my review.\""
-            .to_string(),
-    ))
+    )
+}
+
+/// Adds the server to the `mcpServers` in the JSON file of an agent, or finds that it is there already.
+/// A server with another program is from the user and stays, like everything else in the file. A file that isn't plain
+/// JSON isn't changed.
+fn add_to_file(agent: &str, file: &Path, server: &str, program: &Path) -> Connection {
+    let shown = platform::with_slashes(&file.to_string_lossy());
+    let by_hand = |reason: String| {
+        format!(
+            "{agent} isn't connected. Setup didn't change {shown}: {reason}\nAdd this to \"mcpServers\" in that file \
+             yourself:\n  \"nitling\": {server}"
+        )
+    };
+    // The file can be a link to another one, and has to stay a link.
+    let real = fs::canonicalize(file).unwrap_or(file.to_owned());
+    let before = match fs::read_to_string(&real) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound && !file.is_symlink() => {
+            String::new()
+        }
+        before => before.map_err(|error| by_hand(error.to_string()))?,
+    };
+    let known: Value = serde_json::from_str(&before).unwrap_or_default();
+    if let Some(there_already) = known.get("mcpServers").and_then(|all| all.get("nitling")) {
+        let command = there_already["command"].as_str().unwrap_or_default();
+        return Ok(Some(match is_same_file(command.as_ref(), program) {
+            true => format!("{agent} was connected already."),
+            false => format!(
+                "You added Nitling to {agent} yourself before. It still uses what you named there. To use this \
+                 program, take \"nitling\" out of {shown} and run setup again."
+            ),
+        }));
+    }
+    // Some agents allow comments in this file. Then the program in it is the only thing to look for.
+    let command = json!(platform::with_slashes(&program.to_string_lossy())).to_string();
+    if known.is_null() && before.contains(&command) {
+        return Ok(Some(format!(
+            "{agent} seems to be connected already: this program is in {shown}."
+        )));
+    }
+    let after = with_server(&before, server).map_err(by_hand)?;
+
+    let folder = real.parent().unwrap_or(&real);
+    let permissions = fs::metadata(&real).map(|file| file.permissions()).ok();
+    let name = random::hex(8).map_err(|error| by_hand(error.to_string()))?;
+    let new = folder.join(format!("{UNUSED}{name}"));
+    fs::create_dir_all(folder)
+        .and_then(|()| write_new(&new, after.as_bytes(), permissions))
+        .and_then(|()| fs::rename(&new, &real))
+        .map_err(|error| {
+            let _ = fs::remove_file(&new);
+            by_hand(error.to_string())
+        })?;
+    Ok(Some(connected(agent)))
+}
+
+/// The same JSON with our server as the first one. It is put in the text itself, so all the rest keeps its order and its
+/// layout.
+fn with_server(json: &str, server: &str) -> Result<String, String> {
+    let server = format!("\"nitling\": {server}");
+    if json.trim().is_empty() {
+        return Ok(format!(
+            "{{\n  \"mcpServers\": {{\n    {server}\n  }}\n}}\n"
+        ));
+    }
+    let parts: HashMap<String, &RawValue> = serde_json::from_str(json)
+        .map_err(|error| format!("it isn't plain JSON like it should be ({error})."))?;
+    let (object, new) = match parts.get("mcpServers").map(|servers| servers.get()) {
+        Some(servers) if servers.starts_with('{') => (servers, server),
+        Some(_) => return Err("its \"mcpServers\" isn't a list with names.".to_string()),
+        None => (json.trim_start(), format!("\"mcpServers\": {{ {server} }}")),
+    };
+    let after_bracket = object.as_ptr() as usize - json.as_ptr() as usize + 1;
+    let (start, end) = json.split_at(after_bracket);
+    let rest = end.trim_start();
+    let space = &end[..end.len() - rest.len()];
+    let comma = if rest.starts_with('}') { "" } else { "," };
+    Ok(format!("{start}{space}{new}{comma}{space}{rest}"))
+}
+
+/// Says if a folder on the PATH has this command. On Windows it can be a program or a `.cmd` file.
+fn is_on_path(command: &str) -> bool {
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    std::env::split_paths(&path)
+        .filter(|folder| folder.is_absolute())
+        .any(|folder| {
+            ["", ".exe", ".cmd"]
+                .iter()
+                .any(|ending| folder.join(format!("{command}{ending}")).is_file())
+        })
+}
+
+/// A file in the home folder of the user.
+fn in_home(name: &str) -> Result<PathBuf, String> {
+    std::env::home_dir()
+        .filter(|home| home.is_absolute())
+        .map(|home| home.join(name))
+        .ok_or(format!("There is no home folder to put {name} in."))
 }
 
 /// Says if two paths are the same file, however they are written.
@@ -251,10 +376,7 @@ fn is_same_file(one: &Path, other: &Path) -> bool {
 /// Puts the skill in the home folder, where several agents read it. Says so when it is new or changed.
 /// A file there that isn't ours stays as it is.
 fn write_skill() -> Connection {
-    let home = std::env::home_dir().filter(|home| home.is_absolute());
-    let file = home
-        .ok_or("There is no home folder to put the review skill in.")?
-        .join(SKILL_FILE);
+    let file = in_home(SKILL_FILE)?;
     let shown = platform::with_slashes(&file.to_string_lossy());
     match fs::read(&file) {
         Ok(before) if before == SKILL.as_bytes() => return Ok(None),

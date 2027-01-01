@@ -31,8 +31,8 @@ You need [Git](https://git-scm.com) 2.45 or newer and a coding agent, like Claud
 npx nitling setup
 ```
 
-This puts Nitling in a folder of your own user, and connects it to Claude Code, Codex and Cursor (now called Grok
-Build), if you have them. It needs no administrator. To update, run `npx nitling@latest setup`.
+This puts Nitling in a folder of your own user, and connects the agents that it finds: Claude Code, Codex, Cursor (now called
+Grok Build) and Copilot CLI. It needs no administrator. To update, run `npx nitling@latest setup`.
 
 <details>
 <summary>Without Node</summary>
@@ -70,9 +70,9 @@ Then run `target/release/nitling setup`.
 
 ## Your first review
 
-This is for Claude Code, Codex and Cursor. We did whole reviews with Claude Code, and nobody has done one with the other two yet.
-Those two also don't wake up when you send a comment: if they stopped waiting, say "check my review". For Copilot and others,
-see [Connect your agent](docs/connect-an-agent.md).
+This is for the agents that setup connects. **We only did whole reviews with Claude Code.** Nobody has done one with the others
+yet, and they don't wake up when you send a comment: if yours stopped waiting, say "check my review". What is different for each
+agent, and how to connect VS Code and others, is in [Connect your agent](docs/connect-an-agent.md).
 
 1. Start a new session in your project. Let it make something on a branch, and say: "I want to review this."
 2. The page opens in your browser. Drag over line numbers, write a comment, and press `Send all`.

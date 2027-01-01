@@ -7,13 +7,15 @@ Your agent puts its branch on your Nitling page, waits for your comments, and an
 | Claude Code | [Run `nitling setup`](#claude-code) | `claude mcp list` says `✔ Connected` |
 | Codex | [Run `nitling setup`](#codex) | `codex mcp list` has `nitling`, and `/mcp` in a session shows six tools |
 | Cursor, now called Grok Build | [Run `nitling setup`](#cursor-grok-build) | "MCPs" under "Customize" in the app has `nitling` with six tools |
-| Another agent with MCP, like Copilot | [Add Nitling to its settings](#other-agents-with-mcp) | its list of MCP servers has `nitling` with six tools |
+| Copilot CLI | [Run `nitling setup`](#copilot-cli-and-vs-code) | `/mcp list` in a session says that `nitling` is connected |
+| VS Code without Copilot CLI | [Add Nitling to its file](#vs-code-without-copilot-cli) | `MCP: List Servers` in the Command Palette has `nitling` |
+| Another agent with MCP | [Add Nitling to its settings](#other-agents-with-mcp) | its list of MCP servers has `nitling` with six tools |
 | Any other agent that can run commands | [Give it the commands](#any-agent-with-a-command-line) | `nitling add .` says `It's on the review page now.` |
 
 Then say "I want to review this" to your agent. The branch appears on the page, and an agent that listens has a small face
 there.
 
-First [get Nitling](../README.md#get-it). `nitling setup` connects every agent from the first three rows that it finds, and
+First [get Nitling](../README.md#get-it). `nitling setup` connects every agent from the first four rows that it finds, and
 prints the path of the program:
 
 | System | Program |
@@ -28,6 +30,7 @@ doubling every `\` in JSON.
 - [Claude Code](#claude-code)
 - [Codex](#codex)
 - [Cursor (Grok Build)](#cursor-grok-build)
+- [Copilot CLI and VS Code](#copilot-cli-and-vs-code)
 - [Other agents with MCP](#other-agents-with-mcp)
 - [Any agent with a command line](#any-agent-with-a-command-line)
 - [What the agent should do](#what-the-agent-should-do): text to paste in your `AGENTS.md` or `CLAUDE.md`
@@ -61,8 +64,9 @@ claude plugin uninstall nitling@nitling-local
 claude plugin marketplace remove nitling-local
 ```
 
-Did setup connect [Codex](#remove-it-from-codex) or [Cursor](#remove-it-from-cursor) too? Then remove it there as well. Close
-your agent sessions, stop the page, and delete the folder of the program:
+Did setup connect other agents too? Then remove it there as well: [Codex](#remove-it-from-codex),
+[Cursor](#remove-it-from-cursor), [Copilot](#remove-it-from-copilot). Close your agent sessions, stop the page, and delete the
+folder of the program:
 
 | System | Stop the page | Delete this folder |
 |---|---|---|
@@ -179,8 +183,8 @@ codex mcp remove nitling
 ```
 
 Then delete the folder `~/.agents/skills/nitling-review`, on Windows `%USERPROFILE%\.agents\skills\nitling-review`. Setup writes
-its file there again each time, so changes that you make in it get lost. Cursor reads the same folder, so keep it if you use
-Nitling there. The program itself goes away [like for Claude Code](#remove-it).
+its file there again each time, so changes that you make in it get lost. Other agents read the same folder, so keep it if you
+use Nitling in one of them. The program itself goes away [like for Claude Code](#remove-it).
 
 ## Cursor (Grok Build)
 
@@ -247,20 +251,45 @@ Source: [MCP](https://docs.grok.com/build/agents-window/mcp), [skills](https://d
 ### Remove it from Cursor
 
 Take `nitling` out of `~/.cursor/mcp.json`, on Windows `%USERPROFILE%\.cursor\mcp.json`. Then delete the folder
-`~/.agents/skills/nitling-review`, unless you use Nitling in Codex. The program itself goes away
+`~/.agents/skills/nitling-review`, unless you use Nitling in another agent. The program itself goes away
 [like for Claude Code](#remove-it).
 
-## Other agents with MCP
+## Copilot CLI and VS Code
 
-Nitling is a local MCP server, also called "stdio": your agent starts `nitling mcp` itself. There is no address and no key.
+`nitling setup` connects GitHub Copilot CLI when `copilot --version` says "GitHub Copilot CLI". It adds `nitling` to
+`~/.copilot/mcp-config.json`, and a skill that tells Copilot how a review goes.
 
-The format below comes from the documentation of the program, in December 2026. **We haven't tried it with Nitling yet.** Tell
-us in an [issue](https://github.com/rafaliazz/nitling/issues) if it doesn't work. On Linux and macOS only the path of the
-program is different.
+**Nobody has done a whole review with it yet.** With the real Copilot CLI 1.0.129 on Windows and a made-up model, without an
+account, one round worked: the branch on the page, waiting, a comment, and the answer. Tell us in an
+[issue](https://github.com/rafaliazz/nitling/issues) how it goes.
 
-### VS Code and Copilot CLI
+Check it, and start a new session after setup:
 
-In `~/.copilot/mcp-config.json` for all your projects, or `.mcp.json` in the root of one project:
+- `/mcp list` in a session says that `nitling` is connected. `copilot mcp list` in a terminal only shows what is in the file.
+- `copilot skill list` has `nitling-review`.
+
+**It doesn't wake up when you send a comment.** It gets your comments while it waits, and it asks Nitling again and again. When
+it has stopped, your comments are kept. Say "check my review", and it gets them. Copilot CLI can wake up when a command in the
+background ends, but Nitling doesn't use that yet.
+
+What else is good to know:
+
+- **Copilot asks you before it uses a tool of Nitling.** Choose the answer with "don't ask again", or it asks for every wait. It
+  remembers that for one tool in one repo, so it asks a few times in the first review. To allow them all for one session, start
+  it with `copilot --allow-tool=nitling`.
+- On Windows, the page closes together with the Copilot session that started it, also when another agent uses it. The comments
+  that you sent stay. The page is back at the next review. To keep it open, run `nitling serve` yourself first.
+- Did you set `COPILOT_HOME`? Setup uses that folder, but then Copilot doesn't read the skill in your home folder. Run
+  `copilot skill add ~/.agents/skills` once.
+- Setup doesn't mention Copilot? Run `copilot --version`. VS Code has a `copilot` in its terminals that only offers to install the
+  real one, and AWS has another program with that name. Very old versions don't say their name, so update those.
+- To use another port or data folder, add `env` behind `args` in the file, like `"env": { "NITLING_PORT": "26500" }`.
+
+### VS Code without Copilot CLI
+
+Setup only looks for Copilot CLI, and doesn't change anything for VS Code alone. Copilot in VS Code reads the same
+`~/.copilot/mcp-config.json`, so add this there yourself. In a file with other servers, add only `nitling`. For one project, put
+it in `.mcp.json` in the root of that project:
 
 ```json
 {
@@ -268,21 +297,51 @@ In `~/.copilot/mcp-config.json` for all your projects, or `.mcp.json` in the roo
     "nitling": {
       "type": "stdio",
       "command": "C:/tools/nitling/nitling.exe",
-      "args": ["mcp"],
-      "tools": ["*"]
+      "args": ["mcp"]
     }
   }
 }
 ```
 
-`MCP: List Servers` in the Command Palette shows it. An older `.vscode/mcp.json` has `servers` instead of `mcpServers`, and
-VS Code says not to use it for new servers. Source:
-[VS Code, MCP configuration](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+The skill isn't there then, so put the text under [What the agent should do](#what-the-agent-should-do) in the `AGENTS.md` of
+your project.
 
-### Another client
+If you have both, setup connects Copilot CLI and VS Code gets the same server. It should find the skill too: its documentation
+only names `~/.copilot/skills`, but it starts the same Copilot, which also reads `~/.agents/skills`. **We haven't tried Nitling in
+VS Code.** An older `.vscode/mcp.json` has `servers` instead of `mcpServers`. That format belongs to the "Local" agent of VS Code,
+which goes away in February 2027.
+
+### Copilot without setup
+
+Setup only adds `nitling` to the file and leaves everything else in it as it is. A `nitling` that you added yourself stays too:
+setup sees that it has another program, and tells you. If setup can't read the file, for example because it has comments, it
+changes nothing and prints the line to add under `mcpServers`.
+
+Copilot CLI also has a command. It writes the whole file again, and comments in it are gone after that:
+
+```bash
+copilot mcp add nitling -- C:/tools/nitling/nitling.exe mcp
+```
+
+Source: [MCP in Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers),
+[MCP in VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration),
+[skills in VS Code](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference), and `copilot help mcp`,
+`copilot help skills` and `copilot help permissions`.
+
+### Remove it from Copilot
+
+Take `nitling` out of `~/.copilot/mcp-config.json`, on Windows `%USERPROFILE%\.copilot\mcp-config.json`. `copilot mcp remove nitling`
+does that too, but it also takes out your comments in that file. Then delete the folder
+`~/.agents/skills/nitling-review`, unless you use Nitling in another agent. The program itself goes away
+[like for Claude Code](#remove-it).
+
+## Other agents with MCP
+
+Nitling is a local MCP server, also called "stdio": your agent starts `nitling mcp` itself. There is no address and no key.
 
 Most clients read the JSON that is shown for [Cursor](#cursor-without-setup). If yours asks for one command, give
-`C:/tools/nitling/nitling.exe mcp`.
+`C:/tools/nitling/nitling.exe mcp`. On Linux and macOS only the path of the program is different. Tell us in an
+[issue](https://github.com/rafaliazz/nitling/issues) if it doesn't work.
 
 ## Any agent with a command line
 

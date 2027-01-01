@@ -7,9 +7,9 @@ pull request, and the comment goes straight to the agent that made the branch.
 npx nitling setup
 ```
 
-This puts Nitling in a folder of your own user and connects it to Claude Code, Codex and Cursor (now called Grok Build), if you
-have them. Then start a new session, let it make something on a branch, and say: "I want to review this." Nobody has done a whole
-review with Codex or Cursor yet, and they don't wake up when you send a comment: if they stopped waiting, say "check my review".
+This puts Nitling in a folder of your own user and connects the agents that it finds: Claude Code, Codex, Cursor (now called Grok
+Build) and Copilot CLI. Then start a new session, let it make something on a branch, and say: "I want to review this." We only did
+whole reviews with Claude Code. The others don't wake up when you send a comment: if yours stopped waiting, say "check my review".
 For other agents, setup prints the command to add as MCP server.
 
 You need Git 2.45 or newer. There are programs for Windows (x64), Linux (x64) and macOS.

@@ -29,6 +29,7 @@ test("all threads close at once, but not where you are writing, and one click un
   await folded(third).waitFor();
   assert.equal(await folded(first).count(), 0);
   await thread(second).locator("textarea").fill("Half a repl");
+  assert.equal(await closeAll().textContent(), "Close all threads 2");
   await closeAll().press("Enter");
   await part().getByText("Closed 2 threads. 1 stays open, because you are writing there.").waitFor();
   await folded(first).getByText("Closed", { exact: true }).waitFor();
@@ -51,9 +52,15 @@ test("it asks first when an agent still has to answer, and leaves a comment that
   await page.locator(".thread", { hasText: "Is this right?" }).waitFor();
   await writeComment(30, "Not sent");
 
-  await closeAll().click();
-  await part().getByText("Close 4 threads? 1 still waits for an answer.").waitFor();
-  await page.keyboard.press("Escape");
+  for (const width of [683, 900, 1280]) {
+    await page.setViewportSize({ width, height: 720 });
+    const height = await rowHeight();
+    await closeAll().click();
+    await part().getByText("Close 4 threads? 1 still waits for an answer.").waitFor();
+    assert.equal(await rowHeight(), height, `at ${width}`);
+    assert.ok((await part().boundingBox()).height <= height, `the question fits at ${width}`);
+    await page.keyboard.press("Escape");
+  }
   assert.equal(await page.locator(".one-line").count(), 2);
 
   await closeAll().click();
@@ -91,6 +98,33 @@ test("it says so when nothing could be closed", async () => {
   await part().getByRole("alert").getByText("Nothing was closed. Nitling can't be reached.").waitFor();
   assert.equal(await page.locator(".one-line").count(), 2);
 });
+
+test("one thread has the button too, and it stays in its place while you write there", async () => {
+  await page.unroute("**/close-all");
+  const repo = makeRepo("single", { "a.txt": "one\n" });
+  commit(repo, { "a.txt": lines }, "Change");
+  nitling("add", repo, "--base", "main");
+  const only = writeNote("single-feat", "a.txt", 5, "Only note");
+  await page.setViewportSize({ width: 683, height: 720 });
+  await page.goto(`${address}#single-feat`);
+  await closeAll().waitFor();
+  assert.equal(await closeAll().textContent(), "Close all threads 1");
+  const height = await rowHeight();
+  await thread(only).locator("textarea").fill("Half a repl");
+  assert.ok(await closeAll().isDisabled());
+  assert.equal(await rowHeight(), height);
+
+  await thread(only).locator("textarea").fill("");
+  await closeAll().click();
+  await part().getByText("Closed 1 thread.").waitFor();
+  assert.equal(await closeAll().count(), 0);
+  await part().getByRole("button", { name: "Undo" }).click();
+  await closeAll().waitFor();
+});
+
+function rowHeight() {
+  return page.locator(".review-top").evaluate((row) => row.getBoundingClientRect().height);
+}
 
 function part() {
   return page.getByRole("group", { name: "Close all threads" });

@@ -73,7 +73,7 @@ export function CloseAll({ branch, threads, unsent, refresh }: Props) {
     return `Closed ${countThreads(count)}.${stays}`;
   }
 
-  if (ids.length < 2 && !isBusy && !isAsking && count === 0) return null;
+  if (ids.length + kept + count === 0 && !isBusy && !isAsking) return null;
   return (
     <div
       ref={part}
@@ -97,9 +97,13 @@ export function CloseAll({ branch, threads, unsent, refresh }: Props) {
               <button className="quiet" disabled={isBusy} onClick={() => setClosed(undefined)}>Hide</button>
             </>
           )}
-          {ids.length > 1 && (
-            <button className="quiet" disabled={isBusy} onClick={waiting > 0 ? () => ask(true) : close}>
-              Close all threads
+          {(ids.length > 0 || (kept > 0 && count === 0)) && (
+            <button
+              title={ids.length === 0 ? "You are writing a reply in every open thread." : undefined}
+              disabled={isBusy || ids.length === 0}
+              onClick={waiting > 0 ? () => ask(true) : close}
+            >
+              Close all threads{ids.length > 0 && ` ${ids.length}`}
             </button>
           )}
         </>

@@ -171,12 +171,19 @@ fn introduction(wanted_version: &Value) -> Value {
     })
 }
 
-/// The list of tools. The agent decides from these texts when to use them.
+/// The list of tools. The agent decides from these texts when to use them, and from the annotations if it asks the
+/// user first. Codex would ask at every wait without them. It may ask before a branch goes off the page.
 fn tools() -> Value {
     let text = |description: &str| json!({ "type": "string", "description": description });
     let tool = |name: &str, description: &str, required: &[&str], properties: Value| {
+        let annotations = match name {
+            "finish_review" => json!({ "openWorldHint": false }),
+            "list_reviews" => json!({ "readOnlyHint": true, "openWorldHint": false }),
+            _ => json!({ "destructiveHint": false, "openWorldHint": false }),
+        };
         json!({
             "name": name,
+            "annotations": annotations,
             "description": description,
             "inputSchema": { "type": "object", "properties": properties, "required": required },
         })

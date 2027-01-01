@@ -1,6 +1,6 @@
 # Connect your agent
 
-Your agent puts its branch on your Nitling page, waits for your comments, and answers them. There are three ways:
+Your agent puts its branch on your Nitling page, waits for your comments, and answers them. This is how you connect it:
 
 | You use | Do this | It works when |
 |---|---|---|
@@ -141,8 +141,8 @@ stopped, your comments are kept. Say "check my review", and it gets them.
 What else is good to know:
 
 - With its usual settings, Codex asks you before it takes a branch off the page, and not for the other tools of Nitling.
-- On Windows, the page closes together with the Codex session that started it. Your comments stay. The page is back at the next
-  review, or when you run `nitling serve` yourself.
+- On Windows, the page closes together with the Codex session that started it, also when another agent uses it. The comments that
+  you sent stay. The page is back at the next review. To keep it open, run `nitling serve` yourself first.
 - Codex doesn't give your variables to Nitling. If you use `NITLING_PORT` or `NITLING_DATA_DIR`, or `XDG_DATA_HOME` on Linux, put
   them in `~/.codex/config.toml` too:
 

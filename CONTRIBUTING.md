@@ -132,7 +132,7 @@ account with two-factor authentication. Do this before the repo is public and be
    ```bash
    npm login
    for name in rafaliazz-nitling-win32-x64 rafaliazz-nitling-linux-x64 rafaliazz-nitling-darwin-arm64 rafaliazz-nitling-darwin-x64 nitling; do
-     npm publish "./$name-0.1.0.tgz"
+     npm publish "./$name-0.1.0.tgz" || break
    done
    ```
 

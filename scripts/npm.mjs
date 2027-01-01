@@ -19,9 +19,9 @@ const [releases, packages] = process.argv.slice(2);
 const project = join(import.meta.dirname, "..");
 const version = readFileSync(join(project, "Cargo.toml"), "utf8").match(/^version = "(.+)"/m)[1];
 
-/** Writes one package: its package.json and the files in it. */
+/** Writes one package: its package.json and the files in it. The folder has the name without the scope. */
 function write(name, files, more) {
-  const folder = join(packages, name);
+  const folder = join(packages, name.split("/").at(-1));
   mkdirSync(folder, { recursive: true });
   for (const file of files) copyFileSync(file, join(folder, file.split(/[\\/]/).at(-1)));
   const about = {
@@ -43,8 +43,16 @@ for (const [ours, nodes] of Object.entries(systems)) {
   const [os, cpu] = nodes.split("-");
   const program = os === "win32" ? "nitling.exe" : "nitling";
   const files = [program, ...licenses].map((file) => join(release, file));
-  write(`nitling-${nodes}`, files, { os: [os], cpu: [cpu] });
-  programs[`nitling-${nodes}`] = version;
+  // npm refused the name nitling-win32-x64 as spam, so these are in the scope of our account.
+  const name = `@rafaliazz/nitling-${nodes}`;
+  write(name, [...files, join(project, "npm/program/README.md")], {
+    description: `The program of Nitling for ${ours}. Don't install it yourself, run: npx nitling setup`,
+    os: [os],
+    cpu: [cpu],
+    // npm makes a package with a scope private by default.
+    publishConfig: { access: "public" },
+  });
+  programs[name] = version;
 }
 const files = ["npm/nitling.js", "npm/README.md", "LICENSE"].map((file) => join(project, file));
 write("nitling", files, { bin: { nitling: "nitling.js" }, optionalDependencies: programs });

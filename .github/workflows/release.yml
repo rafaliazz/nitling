@@ -188,7 +188,7 @@ jobs:
           mkdir project home
           cd project
           echo '{}' > package.json
-          npm install ../packed/nitling-"$SYSTEM"-*.tgz ../packed/nitling-[0-9]*.tgz
+          npm install ../packed/rafaliazz-nitling-"$SYSTEM"-*.tgz ../packed/nitling-[0-9]*.tgz
           npx nitling --version
           npx nitling setup
           echo "an old version" > "../home/$INSTALLED"
@@ -257,8 +257,10 @@ jobs:
       - name: Publish what isn't there yet, and nitling itself last because it needs the others
         run: |
           version=${GITHUB_REF_NAME#v}
-          for name in nitling-win32-x64 nitling-linux-x64 nitling-darwin-arm64 nitling-darwin-x64 nitling; do
+          for name in @rafaliazz/nitling-win32-x64 @rafaliazz/nitling-linux-x64 @rafaliazz/nitling-darwin-arm64 @rafaliazz/nitling-darwin-x64 nitling; do
             if ! curl -fs -o /dev/null "https://registry.npmjs.org/$name/$version"; then
-              npm publish "./packed/$name-$version.tgz"
+              # npm pack makes rafaliazz-nitling-... of @rafaliazz/nitling-...
+              file=${name#@}
+              npm publish "./packed/${file/\//-}-$version.tgz"
             fi
           done

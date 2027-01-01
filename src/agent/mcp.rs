@@ -73,7 +73,15 @@ struct FinishReview {
     branch: String,
 }
 
-static MARKING_AS_RECEIVED: Mutex<()> = Mutex::new(());
+/// A review that the answer to a call gave to the agent.
+struct Received {
+    request: String,
+    branch: String,
+    file: PathBuf,
+}
+
+/// What the agent got on this connection. Whoever marks comments as received keeps this locked until all is done.
+static RECEIVED: Mutex<Vec<Received>> = Mutex::new(Vec::new());
 
 /// The calls that still wait for comments. A call that is cancelled or ends is taken out.
 type OpenWaits = Arc<Mutex<HashSet<String>>>;
@@ -118,8 +126,7 @@ fn receive(
     };
     if !id.is_string() && !id.is_number() {
         if method == "notifications/cancelled" {
-            let request = parameters["requestId"].to_string();
-            open_waits.lock().unwrap().remove(&request);
+            cancel(data_dir, open_waits, &parameters["requestId"].to_string());
         }
         return Ok(());
     }
@@ -133,6 +140,18 @@ fn receive(
         "tools/list" => send_result(id, json!({ "tools": tools() })),
         "tools/call" => call(data_dir, open_waits, listener, id, parameters),
         _ => send_error(id, -32601, &format!("There is no method {method}.")),
+    }
+}
+
+/// Ends a call that the agent gave up on. When the answer was already on its way, the agent throws it away.
+/// So what was in it goes back, and the next wait gives it again.
+fn cancel(data_dir: &Path, open_waits: &OpenWaits, request: &str) {
+    open_waits.lock().unwrap().remove(request);
+    let mut received = RECEIVED.lock().unwrap_or_else(PoisonError::into_inner);
+    for lost in received.extract_if(.., |review| review.request == request) {
+        if let Err(error) = inbox::put_back(data_dir, &lost.branch, &lost.file) {
+            eprintln!("Can't put {} back: {error}", lost.file.display());
+        }
     }
 }
 
@@ -262,9 +281,7 @@ fn call(
         "list_reviews" => branches::list_for_page(data_dir, &KnownAncestors::default())
             .and_then(|list| serde_json::to_string_pretty(&list).map_err(|e| e.to_string())),
         "finish_review" => read(arguments).and_then(|given: FinishReview| {
-            let _marked = MARKING_AS_RECEIVED
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner);
+            let _marked = RECEIVED.lock().unwrap_or_else(PoisonError::into_inner);
             branches::remove(data_dir, &given.branch)?;
             Ok("The branch is off the page. A wait that still runs in the background stops by itself.".to_string())
         }),
@@ -375,11 +392,14 @@ fn wait_for_comments(
         if answer.is_cancelled() {
             return;
         }
-        let marking = MARKING_AS_RECEIVED
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
+        let mut received = RECEIVED.lock().unwrap_or_else(PoisonError::into_inner);
         let delivered = waiter.deliver(&mut answer);
-        drop(marking);
+        received.extend(waiter.received.drain(..).map(|(branch, file)| Received {
+            request: answer.request.to_string(),
+            branch,
+            file,
+        }));
+        drop(received);
         match delivered {
             Ok(0) if Instant::now() < give_up_at => thread::sleep(Duration::from_millis(500)),
             Ok(0) => {
@@ -500,7 +520,7 @@ mod tests {
         inbox::save(&data_dir, &id, &review_with_mixed_lines()).unwrap();
         let open_waits = OpenWaits::default();
         let mut answer = WaitAnswer::new(&json!(7), &open_waits);
-        cancel(&data_dir, &open_waits, 7);
+        send_cancel(&data_dir, &open_waits, 7);
 
         let mut waiter = Waiter::new(&data_dir, &[&id], false, Listener::default());
         assert!(waiter.deliver(&mut answer).is_err());
@@ -510,18 +530,42 @@ mod tests {
     }
 
     #[test]
+    fn a_comment_in_an_answer_that_came_too_late_goes_to_the_next_wait() {
+        let (data_dir, id) = data_dir_with_branch("too-late");
+        inbox::save(&data_dir, &id, &review_with_mixed_lines()).unwrap();
+        let open_waits = OpenWaits::default();
+        let given = WaitForComments {
+            branches: vec![id.clone()],
+            seconds: Some(0),
+            name: None,
+        };
+        let wait = |request: u32| {
+            let answer = WaitAnswer::new(&json!(request), &open_waits);
+            wait_for_comments(&data_dir, &given, Listener::default(), answer);
+            inbox::sent_files(&data_dir, &id).unwrap().len()
+        };
+        assert_eq!(wait(801), 0);
+        send_cancel(&data_dir, &open_waits, 802);
+        assert_eq!(inbox::sent_files(&data_dir, &id).unwrap().len(), 0);
+        send_cancel(&data_dir, &open_waits, 801);
+        assert_eq!(inbox::sent_files(&data_dir, &id).unwrap().len(), 1);
+        assert_eq!(wait(803), 0);
+        std::fs::remove_dir_all(data_dir).unwrap();
+    }
+
+    #[test]
     fn nothing_is_kept_about_a_call_that_ended() {
         let open_waits = OpenWaits::default();
         let first = WaitAnswer::new(&json!("first"), &open_waits);
         drop(WaitAnswer::new(&json!(2), &open_waits));
-        cancel(Path::new(""), &open_waits, 2);
-        cancel(Path::new(""), &open_waits, 3);
+        send_cancel(Path::new(""), &open_waits, 2);
+        send_cancel(Path::new(""), &open_waits, 3);
         assert!(!first.is_cancelled());
         drop(first);
         assert!(open_waits.lock().unwrap().is_empty());
     }
 
-    fn cancel(data_dir: &Path, open_waits: &OpenWaits, request: u32) {
+    fn send_cancel(data_dir: &Path, open_waits: &OpenWaits, request: u32) {
         let message =
             json!({ "method": "notifications/cancelled", "params": { "requestId": request } });
         super::receive(data_dir, open_waits, &mut Listener::default(), &message).unwrap();

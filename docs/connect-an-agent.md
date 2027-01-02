@@ -6,14 +6,15 @@ Your agent puts its branch on your Nitling page, waits for your comments, and an
 |---|---|---|
 | Claude Code | [Run `nitling setup`](#claude-code) | `claude mcp list` says `✔ Connected` |
 | Codex | [Run `nitling setup`](#codex) | `codex mcp list` has `nitling`, and `/mcp` in a session shows six tools |
-| Another agent with MCP, like Cursor or Copilot | [Add Nitling to its settings](#other-agents-with-mcp) | its list of MCP servers has `nitling` with six tools |
+| Cursor, now called Grok Build | [Run `nitling setup`](#cursor-grok-build) | "MCPs" under "Customize" in the app has `nitling` with six tools |
+| Another agent with MCP, like Copilot | [Add Nitling to its settings](#other-agents-with-mcp) | its list of MCP servers has `nitling` with six tools |
 | Any other agent that can run commands | [Give it the commands](#any-agent-with-a-command-line) | `nitling add .` says `It's on the review page now.` |
 
 Then say "I want to review this" to your agent. The branch appears on the page, and an agent that listens has a small face
 there.
 
-First [get Nitling](../README.md#get-it). `nitling setup` connects every agent from the first two rows that it finds, and prints
-the path of the program:
+First [get Nitling](../README.md#get-it). `nitling setup` connects every agent from the first three rows that it finds, and
+prints the path of the program:
 
 | System | Program |
 |---|---|
@@ -26,6 +27,7 @@ doubling every `\` in JSON.
 
 - [Claude Code](#claude-code)
 - [Codex](#codex)
+- [Cursor (Grok Build)](#cursor-grok-build)
 - [Other agents with MCP](#other-agents-with-mcp)
 - [Any agent with a command line](#any-agent-with-a-command-line)
 - [What the agent should do](#what-the-agent-should-do): text to paste in your `AGENTS.md` or `CLAUDE.md`
@@ -59,8 +61,8 @@ claude plugin uninstall nitling@nitling-local
 claude plugin marketplace remove nitling-local
 ```
 
-Did setup connect Codex too? Then [remove it there](#remove-it-from-codex) as well. Close your agent sessions, stop the page, and
-delete the folder of the program:
+Did setup connect [Codex](#remove-it-from-codex) or [Cursor](#remove-it-from-cursor) too? Then remove it there as well. Close
+your agent sessions, stop the page, and delete the folder of the program:
 
 | System | Stop the page | Delete this folder |
 |---|---|---|
@@ -177,20 +179,52 @@ codex mcp remove nitling
 ```
 
 Then delete the folder `~/.agents/skills/nitling-review`, on Windows `%USERPROFILE%\.agents\skills\nitling-review`. Setup writes
-its file there again each time, so changes that you make in it get lost. The program itself goes away
-[like for Claude Code](#remove-it).
+its file there again each time, so changes that you make in it get lost. Cursor reads the same folder, so keep it if you use
+Nitling there. The program itself goes away [like for Claude Code](#remove-it).
 
-## Other agents with MCP
+## Cursor (Grok Build)
 
-Nitling is a local MCP server, also called "stdio": your agent starts `nitling mcp` itself. There is no address and no key.
+Since 30 November 2026, [Cursor is called Grok Build](https://grok.com/news/cursor-is-now-grok-build). There is an app, and a
+program for the terminal: `grok`, and before that `cursor-agent`. All of them read the same two places, so setup connects them
+together. It adds `nitling` to `~/.cursor/mcp.json`, and a skill that tells the agent how a review goes.
 
-The formats below come from the documentation of each program, in December 2026. **We haven't tried these programs with
-Nitling yet.** Tell us in an [issue](https://github.com/rafaliazz/nitling/issues) if one doesn't work. On Linux and macOS
-only the path of the program is different.
+**Nobody has done a whole review with it yet.** With the real `cursor-agent` 2026.12.29 and `grok` 2.0.31 on Windows, without an
+account, we saw that they start Nitling and find its six tools. `grok` also finds the skill. About the app we only know what its
+documentation says. Tell us in an [issue](https://github.com/rafaliazz/nitling/issues) how it goes.
 
-### Cursor
+`nitling setup` looks for the commands `cursor`, `grok-build`, `cursor-agent` and `grok`. If you have the app and setup doesn't
+mention it, the command is missing:
 
-In `~/.cursor/mcp.json` for all your projects, or `.cursor/mcp.json` in one project:
+- On macOS, open the Command Palette in the app, run "Shell Command: Install 'grok-build' command", and run setup again.
+- On Windows and Linux, open a new terminal and run setup again. The AppImage for Linux has no command.
+- Still nothing? [Add Nitling yourself](#cursor-without-setup).
+- In WSL, setup can find the app of Windows. That one reads the file of your Windows user, so run setup in Windows for it.
+
+Check it, and start a new session after setup:
+
+| You use | Check |
+|---|---|
+| The app | "Customize" in the sidebar, then "MCPs": `nitling` has six tools. If not, look at "MCP Logs" in the Output panel. |
+| `grok` | `grok inspect` shows the server `nitling` and the skill `nitling-review` |
+| `cursor-agent` | `cursor-agent mcp list` says `nitling: ready` |
+
+**It doesn't wake up when you send a comment.** It gets your comments while it waits, and it asks Nitling again and again. When
+it has stopped, your comments are kept. Say "check my review", and it gets them. `grok` can wake up when a command in the
+background ends, but Nitling doesn't use that yet.
+
+What else is good to know:
+
+- It can ask you before it uses a tool of Nitling. What it asks depends on its
+  [run mode](https://docs.grok.com/build/agents-window/agent/security/run-modes).
+- `grok` also reads the plugin of Claude Code. If you have both, it shows two skills for a review: `review` and
+  `nitling-review`. The second one is made for it.
+- To use another port or data folder, add `env` behind `args` in `~/.cursor/mcp.json`, like `"env": { "NITLING_PORT": "26500" }`.
+
+### Cursor without setup
+
+Setup only adds `nitling` to `~/.cursor/mcp.json` and leaves everything else in that file as it is. A `nitling` that you added
+yourself stays too: setup sees that it has another program, and tells you. If setup can't read the file, for example because it
+has comments, it changes nothing and prints the line to add under `mcpServers`. This is the whole file:
 
 ```json
 {
@@ -204,8 +238,25 @@ In `~/.cursor/mcp.json` for all your projects, or `.cursor/mcp.json` in one proj
 }
 ```
 
-If it doesn't start, look at "MCP Logs" in the Output panel. Source: [cursor.com/docs/mcp](https://cursor.com/docs/mcp), which
-now opens the documentation of Grok Build. That uses the same files.
+For only one project, put it in `.cursor/mcp.json` in that project. Did setup not find Cursor at all? Then the skill isn't there
+either, so put the text under [What the agent should do](#what-the-agent-should-do) in the `AGENTS.md` of your project.
+
+Source: [MCP](https://docs.grok.com/build/agents-window/mcp), [skills](https://docs.grok.com/build/agents-window/skills) and
+[what is read from your home folder](https://docs.grok.com/build/agents-window/customize-cursor#what-each-surface-reads-from-your-home-folder).
+
+### Remove it from Cursor
+
+Take `nitling` out of `~/.cursor/mcp.json`, on Windows `%USERPROFILE%\.cursor\mcp.json`. Then delete the folder
+`~/.agents/skills/nitling-review`, unless you use Nitling in Codex. The program itself goes away
+[like for Claude Code](#remove-it).
+
+## Other agents with MCP
+
+Nitling is a local MCP server, also called "stdio": your agent starts `nitling mcp` itself. There is no address and no key.
+
+The format below comes from the documentation of the program, in December 2026. **We haven't tried it with Nitling yet.** Tell
+us in an [issue](https://github.com/rafaliazz/nitling/issues) if it doesn't work. On Linux and macOS only the path of the
+program is different.
 
 ### VS Code and Copilot CLI
 
@@ -230,7 +281,8 @@ VS Code says not to use it for new servers. Source:
 
 ### Another client
 
-Most clients read the JSON that is shown for Cursor. If yours asks for one command, give `C:/tools/nitling/nitling.exe mcp`.
+Most clients read the JSON that is shown for [Cursor](#cursor-without-setup). If yours asks for one command, give
+`C:/tools/nitling/nitling.exe mcp`.
 
 ## Any agent with a command line
 

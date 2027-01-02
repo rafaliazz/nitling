@@ -7,8 +7,10 @@ pull request, and the comment goes straight to the agent that made the branch.
 npx nitling setup
 ```
 
-This puts Nitling in a folder of your own user and installs its plugin for Claude Code. Then start a new Claude Code session, let
-it make something on a branch, and say: "I want to review this." For other agents, it prints the command to add as MCP server.
+This puts Nitling in a folder of your own user and connects it to Claude Code and Codex, if you have them. Then start a new
+session, let it make something on a branch, and say: "I want to review this." Nobody has done a whole review with Codex yet, and
+it doesn't wake up when you send a comment: if it stopped waiting, say "check my review". For other agents, setup prints the
+command to add as MCP server.
 
 You need Git 2.45 or newer. There are programs for Windows (x64), Linux (x64) and macOS.
 

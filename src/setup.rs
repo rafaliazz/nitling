@@ -1,12 +1,13 @@
-//! `nitling setup`: copies this program to a folder where it can stay, and connects Claude Code to that copy.
+//! `nitling setup`: copies this program to a folder where it can stay, and connects the agents it finds to that copy.
 //! It downloads nothing, needs no administrator, and doesn't touch the comments.
+//! Every agent has one function, and `run` has the list of them.
 
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::server::start;
 use crate::storage::random;
@@ -33,12 +34,13 @@ const PLUGIN_FILES: [(&str, &str); 3] = [
     ),
 ];
 
-/// What happened with Claude Code.
-enum Plugin {
-    Installed,
-    AddedByHand,
-    NoClaudeCode,
-}
+/// The skill for agents that read `~/.agents/skills` and don't wake up by themselves. Claude Code has its own.
+const SKILL: &str = include_str!("../integrations/agents/nitling-review/SKILL.md");
+const SKILL_FILE: &str = ".agents/skills/nitling-review/SKILL.md";
+const FROM_SETUP: &str = "<!-- From `nitling setup`.";
+
+/// What happened with one agent: what to tell the user, or nothing if the agent isn't on this computer.
+type Connection = Result<Option<String>, String>;
 
 /// Installs or updates Nitling for this user, and says what it did. Running it again is safe.
 pub fn run(port: u16) -> Result<(), String> {
@@ -63,18 +65,32 @@ pub fn run(port: u16) -> Result<(), String> {
         true => format!("\"{shown}\""),
         false => shown,
     };
-    match connect_claude_code(&folder)? {
-        Plugin::Installed => print_line(
-            "The Claude Code plugin is installed. Start a new session, let it make something on a branch, \
-             and say: \"I want to review this.\"",
-        ),
-        Plugin::AddedByHand => print_line(
-            "You added Nitling to Claude Code yourself before. It still uses the program that you named there, and \
-             the plugin isn't installed. To use the plugin and this program, run this and then setup again:\n  claude mcp remove --scope user nitling",
-        ),
-        Plugin::NoClaudeCode => print_line(
-            "Claude Code wasn't found, so its plugin isn't installed. When you have it, run setup again.",
-        ),
+    let with_own_skill = [connect_claude_code(&folder)];
+    let with_shared_skill = [connect_codex(&folder, &program)];
+    let is_found = |agent: &Connection| !matches!(agent, Ok(None));
+    if !with_own_skill
+        .iter()
+        .chain(&with_shared_skill)
+        .any(is_found)
+    {
+        print_line(
+            "No agent was found that setup can connect: Claude Code or Codex. When you have one, run setup again.",
+        );
+    }
+    let skill = match with_shared_skill.iter().any(is_found) {
+        true => write_skill(),
+        false => Ok(None),
+    };
+    let mut problems = Vec::new();
+    for result in with_own_skill
+        .into_iter()
+        .chain(with_shared_skill)
+        .chain([skill])
+    {
+        match result {
+            Ok(text) => text.iter().for_each(|text| print_line(text)),
+            Err(problem) => problems.push(problem),
+        }
     }
     if is_changed && start::is_running(port) {
         print_line(&format!(
@@ -85,7 +101,13 @@ pub fn run(port: u16) -> Result<(), String> {
     print_line(&format!(
         "\nAnother agent? This is the command of the MCP server:\n  {command} mcp\nWhere to put it: {HOW_TO_CONNECT}"
     ));
-    Ok(())
+    match problems.is_empty() {
+        true => Ok(()),
+        false => Err(format!(
+            "\nNitling is installed, but not everything worked.\n{}",
+            problems.join("\n")
+        )),
+    }
 }
 
 /// Puts the program and the plugin in the folder. Says if the program is another one than before.
@@ -157,12 +179,18 @@ fn remove_unused(folder: &Path) {
 
 /// Installs the plugin in Claude Code, or finds that it is there already.
 /// A server that the user added stays as it is: with the plugin there would be two.
-fn connect_claude_code(folder: &Path) -> Result<Plugin, String> {
-    let Some(added_by_hand) = claude(folder, &["mcp", "get", "nitling"])? else {
-        return Ok(Plugin::NoClaudeCode);
+fn connect_claude_code(folder: &Path) -> Connection {
+    let claude = |arguments: &[&str]| ask("claude", folder, arguments);
+    let Some(added_by_hand) = claude(&["mcp", "get", "nitling"])? else {
+        return Ok(None);
     };
     if added_by_hand.status.success() {
-        return Ok(Plugin::AddedByHand);
+        return Ok(Some(
+            "You added Nitling to Claude Code yourself before. It still uses the program that you named there, and \
+             the plugin isn't installed. To use the plugin and this program, run this and then setup again:\n  \
+             claude mcp remove --scope user nitling"
+                .to_string(),
+        ));
     }
     let marketplace = plugin_folder(folder);
     let marketplace = marketplace.to_string_lossy();
@@ -171,34 +199,136 @@ fn connect_claude_code(folder: &Path) -> Result<Plugin, String> {
         ["plugin", "marketplace", "add", &marketplace].as_slice(),
         &["plugin", "install", PLUGIN],
     ] {
-        let output = claude(folder, arguments)?.ok_or("Claude Code is gone.")?;
+        let output = claude(arguments)?.ok_or("Claude Code is gone.")?;
         if !output.status.success() {
-            let said = [output.stderr, output.stdout].concat();
-            return Err(format!(
-                "Nitling is installed, but its plugin for Claude Code isn't. Claude Code says:\n{}\n\
-                 Try to update Claude Code, and run setup again.",
-                String::from_utf8_lossy(&said).trim()
-            ));
+            return Err(refused("Claude Code", output));
         }
     }
-    Ok(Plugin::Installed)
+    Ok(Some(
+        "The Claude Code plugin is installed. Start a new session, let it make something on a branch, \
+         and say: \"I want to review this.\""
+            .to_string(),
+    ))
 }
 
-/// Runs Claude Code and waits for it. Gives nothing when it isn't on this computer.
+/// Adds the MCP server to Codex, or finds that it is there already.
+/// A server with another program is from the user and stays as it is.
+fn connect_codex(folder: &Path, program: &Path) -> Connection {
+    let codex = |arguments: &[&str]| ask("codex", folder, arguments);
+    let Some(there_already) = codex(&["mcp", "get", "nitling", "--json"])? else {
+        return Ok(None);
+    };
+    if there_already.status.success() {
+        let server: Value = serde_json::from_slice(&there_already.stdout).unwrap_or_default();
+        let command = server["transport"]["command"].as_str().unwrap_or_default();
+        let text = match is_same_file(command.as_ref(), program) {
+            true => "Codex was connected already.",
+            false => {
+                "You added Nitling to Codex yourself before. Codex still uses what you named there. To use this \
+                 program, run this and then setup again:\n  codex mcp remove nitling"
+            }
+        };
+        return Ok(Some(text.to_string()));
+    }
+    let command = platform::with_slashes(&program.to_string_lossy());
+    let output =
+        codex(&["mcp", "add", "nitling", "--", &command, "mcp"])?.ok_or("Codex is gone.")?;
+    if !output.status.success() {
+        return Err(refused("Codex", output));
+    }
+    Ok(Some(
+        "Codex is connected. Start a new session, let it make something on a branch, and say: \"I want to review \
+         this.\" If it stops waiting for your comments, say: \"Check my review.\""
+            .to_string(),
+    ))
+}
+
+/// Says if two paths are the same file, however they are written.
+fn is_same_file(one: &Path, other: &Path) -> bool {
+    matches!((fs::canonicalize(one), fs::canonicalize(other)), (Ok(one), Ok(other)) if one == other)
+}
+
+/// Puts the skill in the home folder, where several agents read it. Says so when it is new or changed.
+/// A file there that isn't ours stays as it is.
+fn write_skill() -> Connection {
+    let home = std::env::home_dir().filter(|home| home.is_absolute());
+    let file = home
+        .ok_or("There is no home folder to put the review skill in.")?
+        .join(SKILL_FILE);
+    let shown = platform::with_slashes(&file.to_string_lossy());
+    match fs::read(&file) {
+        Ok(before) if before == SKILL.as_bytes() => return Ok(None),
+        Ok(before) if !String::from_utf8_lossy(&before).contains(FROM_SETUP) => {
+            return Ok(Some(format!(
+                "The review skill isn't installed, because this file isn't from setup: {shown}"
+            )));
+        }
+        _ => {}
+    }
+    // Its own folder, because a file can't be renamed to another disk.
+    replace(
+        file.parent().unwrap_or(&file),
+        &file,
+        SKILL.as_bytes(),
+        None,
+    )
+    .map_err(|error| format!("Can't write the review skill {shown}: {error}"))?;
+    Ok(Some(format!("The review skill is here: {shown}")))
+}
+
+/// What to tell when an agent doesn't do what setup asked.
+fn refused(agent: &str, output: Output) -> String {
+    let said = [output.stderr, output.stdout].concat();
+    format!(
+        "{agent} isn't connected. {agent} says:\n{}\nFix that or update {agent}, and run setup again.",
+        String::from_utf8_lossy(&said).trim()
+    )
+}
+
+/// Runs the command of an agent and waits for it. Gives nothing when it isn't on this computer.
 /// It runs in our own folder, so that nothing in a repo has a say in it.
-fn claude(folder: &Path, arguments: &[&str]) -> Result<Option<Output>, String> {
+fn ask(agent: &str, folder: &Path, arguments: &[&str]) -> Result<Option<Output>, String> {
     // Installed with npm on Windows, it is a `.cmd` file.
-    for name in ["claude", "claude.cmd"] {
-        let mut command = Command::new(name);
+    for name in [agent.to_string(), format!("{agent}.cmd")] {
+        let mut command = Command::new(&name);
         command
             .args(arguments)
             .current_dir(folder)
             .stdin(Stdio::null());
         match platform::without_window(&mut command).output() {
             Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-            Err(error) => return Err(format!("Can't start Claude Code: {error}")),
+            Err(error) => return Err(format!("Can't start {agent}: {error}")),
             Ok(output) => return Ok(Some(output)),
         }
     }
     Ok(None)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What both skills have to say the same: all steps but the ones about the folder and waiting.
+    fn shared_part(skill: &str) -> Vec<&str> {
+        let mut step = "";
+        skill
+            .lines()
+            .skip_while(|line| !line.starts_with("# "))
+            .filter(|line| {
+                if !line.starts_with(' ') {
+                    step = line.get(..3).unwrap_or_default();
+                }
+                !["2. ", "4. ", "6. "].contains(&step)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn both_skills_say_the_same_about_comments() {
+        let claude_code = shared_part(PLUGIN_FILES[2].1);
+        assert!(claude_code.len() > 10);
+        assert_eq!(claude_code, shared_part(SKILL));
+        assert!(SKILL.contains(FROM_SETUP));
+        assert!(!SKILL.contains("Bash"));
+    }
 }

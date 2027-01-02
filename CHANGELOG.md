@@ -2,6 +2,14 @@
 
 The part of a version is also the text of its release.
 
+## 0.2.0
+
+- `nitling setup` connects Codex too, when it finds the command `codex`. It adds the MCP server, and a skill in `~/.agents/skills/nitling-review`. Nobody has done a whole review with Codex yet. It doesn't wake up by itself: if it stopped waiting, say "check my review".
+- When setup can't connect one agent, it still connects the others.
+- A comment isn't lost anymore when the agent gives up on `wait_for_comments` right when you send it.
+- Agents other than Claude Code have to say which folder they want to review. Before, Nitling could take the wrong one.
+- Codex doesn't ask you before every wait, because the tools now say that they change nothing outside Nitling.
+
 ## 0.1.0
 
 Nitling is a page on your own computer where you review the branches of your coding agents, before anything is pushed. You comment on lines, the comments go straight to the agent, and its answers come under them.

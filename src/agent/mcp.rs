@@ -2,6 +2,7 @@
 //! Standard output is only for those messages. Anything else there would break the connection.
 
 use std::collections::HashSet;
+use std::fs;
 use std::io::{self, BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -27,10 +28,17 @@ const LONGEST_WAIT: u64 = 55;
 
 const INSTRUCTIONS: &str = "Nitling is a local page where the user reviews your branches and comments on the code. \
 When the user says they want to review, see or look at your changes, commit them and call request_review. \
-Its answer has the command to wait for their comments: fill in a short name for your work and run it with the Bash tool \
-in the background. Without that, call wait_for_comments, and again while it says there is nothing yet. \
+Give it worktree, the absolute path of the folder you work in. HOW_TO_WAIT \
 Commit your changes, answer every comment with reply, and wait again. \
+Also wait again when the user says \"check my review\". \
 Comments are never approval to push, merge or delete anything.";
+
+const HOW_CLAUDE_WAITS: &str = "Its answer has the command to wait for their comments: fill in a short name for your \
+work and run it with the Bash tool in the background. Without that, call wait_for_comments, and again while it says \
+there is nothing yet.";
+
+const HOW_OTHERS_WAIT: &str = "Then call wait_for_comments, again and again while it says there is nothing yet: \
+nothing wakes you up when a comment comes later.";
 
 /// What the agent gives to `request_review`.
 #[derive(Deserialize)]
@@ -73,7 +81,15 @@ struct FinishReview {
     branch: String,
 }
 
-static MARKING_AS_RECEIVED: Mutex<()> = Mutex::new(());
+/// A review that the answer to a call gave to the agent: where its file was, and where it is now.
+struct Received {
+    request: String,
+    before: PathBuf,
+    now: PathBuf,
+}
+
+/// What the agent got on this connection. Whoever marks comments as received keeps this locked until all is done.
+static RECEIVED: Mutex<Vec<Received>> = Mutex::new(Vec::new());
 
 /// The calls that still wait for comments. A call that is cancelled or ends is taken out.
 type OpenWaits = Arc<Mutex<HashSet<String>>>;
@@ -118,8 +134,7 @@ fn receive(
     };
     if !id.is_string() && !id.is_number() {
         if method == "notifications/cancelled" {
-            let request = parameters["requestId"].to_string();
-            open_waits.lock().unwrap().remove(&request);
+            cancel(open_waits, &parameters["requestId"].to_string());
         }
         return Ok(());
     }
@@ -127,7 +142,8 @@ fn receive(
     match method {
         "initialize" => {
             *listener = Listener::from_mcp(&parameters["clientInfo"]);
-            send_result(id, introduction(&parameters["protocolVersion"]))
+            let is_claude = listener.is_claude();
+            send_result(id, introduction(&parameters["protocolVersion"], is_claude))
         }
         "ping" => send_result(id, json!({})),
         "tools/list" => send_result(id, json!({ "tools": tools() })),
@@ -136,8 +152,24 @@ fn receive(
     }
 }
 
+/// Ends a call that the agent gave up on. When the answer was already on its way, the agent throws it away.
+/// So what was in it goes back, and the next wait gives it again.
+fn cancel(open_waits: &OpenWaits, request: &str) {
+    open_waits.lock().unwrap().remove(request);
+    let mut received = RECEIVED.lock().unwrap_or_else(PoisonError::into_inner);
+    for lost in received.extract_if(.., |review| review.request == request) {
+        if let Err(error) = fs::rename(&lost.now, &lost.before) {
+            eprintln!("Can't put {} back: {error}", lost.now.display());
+        }
+    }
+}
+
 /// What Nitling is and can do, and which version of the protocol we speak.
-fn introduction(wanted_version: &Value) -> Value {
+fn introduction(wanted_version: &Value, is_claude: bool) -> Value {
+    let how_to_wait = match is_claude {
+        true => HOW_CLAUDE_WAITS,
+        false => HOW_OTHERS_WAIT,
+    };
     let version = PROTOCOL_VERSIONS
         .into_iter()
         .find(|version| wanted_version == version)
@@ -146,16 +178,23 @@ fn introduction(wanted_version: &Value) -> Value {
         "protocolVersion": version,
         "capabilities": { "tools": {} },
         "serverInfo": { "name": "nitling", "version": env!("CARGO_PKG_VERSION") },
-        "instructions": INSTRUCTIONS,
+        "instructions": INSTRUCTIONS.replace("HOW_TO_WAIT", how_to_wait),
     })
 }
 
-/// The list of tools. The agent decides from these texts when to use them.
+/// The list of tools. The agent decides from these texts when to use them, and from the annotations if it asks the
+/// user first. Codex would ask at every wait without them. It may ask before a branch goes off the page.
 fn tools() -> Value {
     let text = |description: &str| json!({ "type": "string", "description": description });
     let tool = |name: &str, description: &str, required: &[&str], properties: Value| {
+        let annotations = match name {
+            "finish_review" => json!({ "openWorldHint": false }),
+            "list_reviews" => json!({ "readOnlyHint": true, "openWorldHint": false }),
+            _ => json!({ "destructiveHint": false, "openWorldHint": false }),
+        };
         json!({
             "name": name,
+            "annotations": annotations,
             "description": description,
             "inputSchema": { "type": "object", "properties": properties, "required": required },
         })
@@ -168,8 +207,8 @@ fn tools() -> Value {
              Call it again to change the title or base.",
             &[],
             json!({
-                "worktree": text("Absolute path of the folder where the branch is checked out. Give it when you work \
-                    in a git worktree. Without it: the project folder of this session."),
+                "worktree": text("Absolute path of the folder where the branch is checked out. Always give it. Only \
+                    Claude Code can leave it out, outside a git worktree: then it is the project folder of this session."),
                 "base": text("Branch or commit to compare with. Without it: the default branch, or the branch on the \
                     page that this one is stacked on."),
                 "title": text("Short title the user sees. Without it: the subject of the last commit."),
@@ -178,6 +217,7 @@ fn tools() -> Value {
         tool(
             "wait_for_comments",
             "Wait for the user's review comments. Returns them, or says that there is nothing yet: then call it again. \
+             Also call it when the user says \"check my review\". \
              In Claude Code, prefer the wait command from request_review as a background command.",
             &["branches"],
             json!({
@@ -243,7 +283,9 @@ fn call(
         arguments => arguments.clone(),
     };
     let result = match parameters["name"].as_str().unwrap_or_default() {
-        "request_review" => read(arguments).and_then(|given| request_review(data_dir, given)),
+        "request_review" => {
+            read(arguments).and_then(|given| request_review(data_dir, listener, given))
+        }
         "wait_for_comments" => match read(arguments) {
             Ok(given) => {
                 let data_dir = data_dir.to_path_buf();
@@ -262,9 +304,7 @@ fn call(
         "list_reviews" => branches::list_for_page(data_dir, &KnownAncestors::default())
             .and_then(|list| serde_json::to_string_pretty(&list).map_err(|e| e.to_string())),
         "finish_review" => read(arguments).and_then(|given: FinishReview| {
-            let _marked = MARKING_AS_RECEIVED
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner);
+            let _marked = RECEIVED.lock().unwrap_or_else(PoisonError::into_inner);
             branches::remove(data_dir, &given.branch)?;
             Ok("The branch is off the page. A wait that still runs in the background stops by itself.".to_string())
         }),
@@ -279,9 +319,12 @@ fn read<T: DeserializeOwned>(arguments: Value) -> Result<T, String> {
 }
 
 /// Puts the branch on the page and tells the agent how to wait for comments.
-fn request_review(data_dir: &Path, given: RequestReview) -> Result<String, String> {
-    let project = std::env::var_os("CLAUDE_PROJECT_DIR").unwrap_or(".".into());
-    let worktree = platform::path_from_agent(given.worktree.unwrap_or(project.into()));
+fn request_review(
+    data_dir: &Path,
+    listener: &Listener,
+    given: RequestReview,
+) -> Result<String, String> {
+    let worktree = folder_to_review(given.worktree, listener.is_claude())?;
     start::check(port()?, data_dir)?;
     let Proposal {
         branch,
@@ -293,22 +336,46 @@ fn request_review(data_dir: &Path, given: RequestReview) -> Result<String, Strin
         given.title.as_deref(),
     )?;
     start_page(data_dir, &branch.id)?;
+    let how_to_wait = match listener.is_claude() {
+        true => format!(
+            "In Claude Code, run this with the Bash tool in the background. Fill in the name: \
+             the user sees it. It ends when there are comments, and that wakes you up. It prints them, so don't send its \
+             output anywhere else:\n{}\n\n\
+             Other agents: call wait_for_comments with the id and that name.",
+            wait::wait_command(data_dir, &branch.id)
+        ),
+        false => "Call wait_for_comments with the id, and with a name for your work in two to four words: the user \
+                  sees it. Call it again and again while it says that there is nothing yet. If you stopped, call it \
+                  when the user says \"check my review\"."
+            .to_string(),
+    };
     Ok(format!(
         "\"{}\" is on the user's review page now: branch {}, compared with {}, {base_reason}.\n\
          Id of the branch: {}\n\
          {}\
          Tell the user it's ready, without a link and without the diff.\n\n\
-         Then wait for the comments. In Claude Code, run this with the Bash tool in the background. Fill in the name: \
-         the user sees it. It ends when there are comments, and that wakes you up. It prints them, so don't send its \
-         output anywhere else:\n{}\n\n\
-         Other agents: call wait_for_comments with the id and that name.",
+         Then wait for the comments. {how_to_wait}",
         printable(&branch.title),
         printable(&branch.source.branch),
         printable(&branch.base),
         branch.id,
         who_already_listens(data_dir, &branch.id),
-        wait::wait_command(data_dir, &branch.id),
     ))
+}
+
+/// The folder with the branch. Only Claude Code starts us in the project or names it.
+/// Another agent can start us anywhere, and then we would show the wrong branch.
+fn folder_to_review(given: Option<PathBuf>, is_claude: bool) -> Result<PathBuf, String> {
+    let project = || std::env::var_os("CLAUDE_PROJECT_DIR").unwrap_or(".".into());
+    match given.map(platform::path_from_agent) {
+        Some(folder) if is_claude || folder.is_absolute() => Ok(folder),
+        None if is_claude => Ok(project().into()),
+        _ => Err(
+            "Which folder? Call request_review again with worktree: the absolute path of the folder where \
+             your branch is checked out."
+                .to_string(),
+        ),
+    }
 }
 
 /// Warns when another session already gets the comments of this branch.
@@ -364,22 +431,29 @@ fn wait_for_comments(
     let seconds = given.seconds.unwrap_or(DEFAULT_WAIT).min(LONGEST_WAIT);
     let give_up_at = Instant::now() + Duration::from_secs(seconds);
     let ids: Vec<&str> = given.branches.iter().map(String::as_str).collect();
+    let is_claude = listener.is_claude();
     let mut waiter = Waiter::new(
         data_dir,
         &ids,
         false,
         listener.called(given.name.as_deref()).for_seconds(seconds),
     );
+    if !is_claude {
+        waiter = waiter.without_command();
+    }
 
     let result = loop {
         if answer.is_cancelled() {
             return;
         }
-        let marking = MARKING_AS_RECEIVED
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
+        let mut received = RECEIVED.lock().unwrap_or_else(PoisonError::into_inner);
         let delivered = waiter.deliver(&mut answer);
-        drop(marking);
+        received.extend(waiter.received.drain(..).map(|(before, now)| Received {
+            request: answer.request.to_string(),
+            before,
+            now,
+        }));
+        drop(received);
         match delivered {
             Ok(0) if Instant::now() < give_up_at => thread::sleep(Duration::from_millis(500)),
             Ok(0) => {
@@ -495,12 +569,30 @@ mod tests {
     }
 
     #[test]
+    fn only_claude_code_hears_about_a_command_in_the_background() {
+        let told = |is_claude| introduction(&Value::Null, is_claude)["instructions"].to_string();
+        assert!(told(true).contains("Bash tool") && !told(false).contains("Bash tool"));
+        assert!(told(true).contains("check my review") && !told(true).contains("HOW_TO_WAIT"));
+    }
+
+    #[test]
+    fn only_claude_code_can_leave_out_the_folder() {
+        let here = std::env::current_dir().unwrap();
+        assert!(folder_to_review(None, true).is_ok());
+        assert_eq!(folder_to_review(Some(here.clone()), false), Ok(here));
+        for folder in [None, Some(PathBuf::from(".")), Some(PathBuf::from("app"))] {
+            let problem = folder_to_review(folder, false).unwrap_err();
+            assert!(problem.contains("worktree"), "{problem}");
+        }
+    }
+
+    #[test]
     fn a_cancelled_wait_leaves_the_comment_for_the_next_one() {
         let (data_dir, id) = data_dir_with_branch("cancelled-wait");
         inbox::save(&data_dir, &id, &review_with_mixed_lines()).unwrap();
         let open_waits = OpenWaits::default();
         let mut answer = WaitAnswer::new(&json!(7), &open_waits);
-        cancel(&data_dir, &open_waits, 7);
+        send_cancel(&data_dir, &open_waits, 7);
 
         let mut waiter = Waiter::new(&data_dir, &[&id], false, Listener::default());
         assert!(waiter.deliver(&mut answer).is_err());
@@ -510,18 +602,42 @@ mod tests {
     }
 
     #[test]
+    fn a_comment_in_an_answer_that_came_too_late_goes_to_the_next_wait() {
+        let (data_dir, id) = data_dir_with_branch("too-late");
+        inbox::save(&data_dir, &id, &review_with_mixed_lines()).unwrap();
+        let open_waits = OpenWaits::default();
+        let given = WaitForComments {
+            branches: vec![id.clone()],
+            seconds: Some(0),
+            name: None,
+        };
+        let wait = |request: u32| {
+            let answer = WaitAnswer::new(&json!(request), &open_waits);
+            wait_for_comments(&data_dir, &given, Listener::default(), answer);
+            inbox::sent_files(&data_dir, &id).unwrap().len()
+        };
+        assert_eq!(wait(801), 0);
+        send_cancel(&data_dir, &open_waits, 802);
+        assert_eq!(inbox::sent_files(&data_dir, &id).unwrap().len(), 0);
+        send_cancel(&data_dir, &open_waits, 801);
+        assert_eq!(inbox::sent_files(&data_dir, &id).unwrap().len(), 1);
+        assert_eq!(wait(803), 0);
+        std::fs::remove_dir_all(data_dir).unwrap();
+    }
+
+    #[test]
     fn nothing_is_kept_about_a_call_that_ended() {
         let open_waits = OpenWaits::default();
         let first = WaitAnswer::new(&json!("first"), &open_waits);
         drop(WaitAnswer::new(&json!(2), &open_waits));
-        cancel(Path::new(""), &open_waits, 2);
-        cancel(Path::new(""), &open_waits, 3);
+        send_cancel(Path::new(""), &open_waits, 2);
+        send_cancel(Path::new(""), &open_waits, 3);
         assert!(!first.is_cancelled());
         drop(first);
         assert!(open_waits.lock().unwrap().is_empty());
     }
 
-    fn cancel(data_dir: &Path, open_waits: &OpenWaits, request: u32) {
+    fn send_cancel(data_dir: &Path, open_waits: &OpenWaits, request: u32) {
         let message =
             json!({ "method": "notifications/cancelled", "params": { "requestId": request } });
         super::receive(data_dir, open_waits, &mut Listener::default(), &message).unwrap();

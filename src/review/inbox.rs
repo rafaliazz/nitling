@@ -51,15 +51,14 @@ pub fn sent_files(data_dir: &Path, id: &str) -> Result<Vec<PathBuf>, String> {
         .map_err(|error| format!("Can't look for comments in {}: {error}", sent.display()))
 }
 
-/// Moves a review to `delivered`. Only do this after the agent really got it.
-pub fn mark_received(data_dir: &Path, id: &str, file: &Path) -> io::Result<()> {
+/// Moves a review to `delivered` and says where it is now. Only do this after the agent really got it.
+pub fn mark_received(data_dir: &Path, id: &str, file: &Path) -> io::Result<PathBuf> {
     let delivered = data_dir.join("delivered").join(id);
     create_private_folder(&delivered)?;
     let sent_at = file.file_stem().unwrap_or_default().to_string_lossy();
-    fs::rename(
-        file,
-        delivered.join(format!("{sent_at}.{}.json", next_time(data_dir, id))),
-    )
+    let received = delivered.join(format!("{sent_at}.{}.json", next_time(data_dir, id)));
+    fs::rename(file, &received)?;
+    Ok(received)
 }
 
 /// A time for a new file, always later than the files that are there.

@@ -57,6 +57,29 @@ impl Home {
         self.folder.join(format!("{agent}-asked.txt"))
     }
 
+    /// A made-up `copilot` that says this and ends with this code, whatever it is asked.
+    fn with_copilot(self, says: &str, code: i32) -> Self {
+        let (name, script) = match cfg!(windows) {
+            true => (
+                "copilot.cmd",
+                format!("@echo off\r\necho {says}\r\nexit /b {code}\r\n"),
+            ),
+            false => (
+                "copilot",
+                format!("#!/bin/sh\necho '{says}'\nexit {code}\n"),
+            ),
+        };
+        let file = self.folder.join("bin").join(name);
+        fs::write(&file, script).unwrap();
+        make_executable(&file);
+        self
+    }
+
+    /// The file where Copilot looks for servers.
+    fn copilot_file(&self) -> PathBuf {
+        self.folder.join(".copilot/mcp-config.json")
+    }
+
     fn skill(&self) -> PathBuf {
         self.folder.join(".agents/skills/nitling-review/SKILL.md")
     }
@@ -89,6 +112,7 @@ impl Home {
             .env("LOCALAPPDATA", &self.folder)
             .env("USERPROFILE", &self.folder)
             .env_remove("CODEX_HOME")
+            .env_remove("COPILOT_HOME")
             .env("PATH", self.folder.join("bin"))
             .env("NITLING_PORT", free_port.unwrap().port().to_string())
             .output()
@@ -216,6 +240,40 @@ fn cursor_is_connected_once_and_gets_the_skill() {
         assert!(text(&second).contains("Cursor (Grok Build) was connected already."));
         assert_eq!(fs::read_to_string(home.cursor_file()).unwrap(), written);
         assert_eq!(home.asked(command), "", "Cursor's command was started");
+    }
+}
+
+#[test]
+fn copilot_is_connected_once_and_gets_the_skill() {
+    let home = Home::new("setup-copilot").with_copilot("GitHub Copilot CLI 1.0.129.", 0);
+    let first = home.setup(PROGRAM.as_ref());
+    assert!(first.status.success(), "{}", text(&first));
+    assert!(text(&first).contains("Copilot CLI is connected."));
+    assert!(home.skill().exists());
+    let written = fs::read_to_string(home.copilot_file()).unwrap();
+    let servers: serde_json::Value = serde_json::from_str(&written).unwrap();
+    let command = servers["mcpServers"]["nitling"]["command"].as_str();
+    assert_eq!(Path::new(command.unwrap()), home.installed());
+
+    let second = home.setup(PROGRAM.as_ref());
+    assert!(text(&second).contains("Copilot CLI was connected already."));
+    assert_eq!(fs::read_to_string(home.copilot_file()).unwrap(), written);
+}
+
+/// The first one is from VS Code and offers to install the real one. The second one is from AWS.
+#[test]
+fn another_program_with_the_name_copilot_is_not_an_agent() {
+    for (says, code) in [
+        ("GitHub Copilot CLI was not found.", 127),
+        ("copilot version: v1.34.1", 0),
+    ] {
+        let home = Home::new("setup-other-copilot").with_copilot(says, code);
+        fs::create_dir_all(home.folder.join(".copilot")).unwrap();
+        let output = home.setup(PROGRAM.as_ref());
+        assert!(output.status.success(), "{}", text(&output));
+        assert!(text(&output).contains("No agent was found"));
+        assert!(!home.copilot_file().exists());
+        assert!(!home.skill().exists());
     }
 }
 

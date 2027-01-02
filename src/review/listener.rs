@@ -296,6 +296,7 @@ mod tests {
         assert_eq!(agent(json!({ "name": "cursor-vscode" })), "Cursor Vscode");
         let grok = json!({ "name": "grok-shell-nitling" });
         assert_eq!(agent(grok), "Grok Shell Nitling");
+        assert_eq!(agent(json!({ "name": "copilot-cli" })), "Copilot Cli");
         assert_eq!(agent(json!(["no", "name"])), "");
         assert_eq!(cleaned("a\u{1b}[31m\nb\u{202e}c  d"), "a [31m bc d");
         let not_filled_in = Listener::default().called(Some(NAME_TO_FILL_IN));

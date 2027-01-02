@@ -6,6 +6,7 @@ The part of a version is also the text of its release.
 
 - `nitling setup` connects Codex too, when it finds the command `codex`. It adds the MCP server, and a skill in `~/.agents/skills/nitling-review`. Nobody has done a whole review with Codex yet. It doesn't wake up by itself: if it stopped waiting, say "check my review".
 - `nitling setup` connects Cursor too, which is called Grok Build now, when it finds the command `cursor`, `grok-build`, `cursor-agent` or `grok`. It adds only `nitling` to `~/.cursor/mcp.json`, and the same skill as for Codex. Nobody has done a whole review with it yet, and it doesn't wake up by itself either.
+- `nitling setup` connects Copilot CLI too, when `copilot --version` says "GitHub Copilot CLI". It adds only `nitling` to `~/.copilot/mcp-config.json`, which VS Code reads too, and the same skill as for Codex. Nobody has done a whole review with it yet, and Nitling doesn't wake it up either. It asks you before it uses a tool of Nitling, until you choose "don't ask again".
 - When setup can't connect one agent, it still connects the others.
 - A comment isn't lost anymore when the agent gives up on `wait_for_comments` right when you send it.
 - Agents other than Claude Code have to say which folder they want to review. Before, Nitling could take the wrong one.

@@ -72,6 +72,8 @@ pub fn run(port: u16) -> Result<(), String> {
         connect_codex(&folder, &program),
         connect_cursor(&program),
         connect_copilot(&folder, &program),
+        connect_antigravity(&program),
+        connect_gemini(&program),
     ];
     let is_found = |agent: &Connection| !matches!(agent, Ok(None));
     if !with_own_skill
@@ -80,14 +82,17 @@ pub fn run(port: u16) -> Result<(), String> {
         .any(is_found)
     {
         print_line(
-            "No agent was found that setup can connect: Claude Code, Codex, Cursor (Grok Build) or Copilot CLI. When \
-             you have one, run setup again.",
+            "No agent was found that setup can connect: Claude Code, Codex, Cursor (Grok Build), Copilot CLI, \
+             Antigravity CLI or Gemini CLI. When you have one, run setup again.",
         );
     }
     let skill = match with_shared_skill.iter().any(is_found) {
         true => write_skill(),
         false => Ok(None),
     };
+    let is_ready = |agent: &Connection| matches!(agent, Ok(Some(_)));
+    let can_stop_waiting = with_shared_skill.iter().any(is_ready);
+    let can_review = can_stop_waiting || with_own_skill.iter().any(is_ready);
     let mut problems = Vec::new();
     for result in with_own_skill
         .into_iter()
@@ -104,6 +109,14 @@ pub fn run(port: u16) -> Result<(), String> {
             "The page that runs now is still the one from before. Stop it when you are ready, and the next review \
              starts the new one:\n  {command} stop"
         ));
+    }
+    if can_review {
+        print_line(
+            "\nStart a new session, let it make something on a branch, and say: \"I want to review this.\"",
+        );
+    }
+    if can_stop_waiting {
+        print_line("If it stops waiting for your comments, say: \"Check my review.\"");
     }
     print_line(&format!(
         "\nAnother agent? This is the command of the MCP server:\n  {command} mcp\nWhere to put it: {HOW_TO_CONNECT}"
@@ -216,11 +229,7 @@ fn connect_claude_code(folder: &Path) -> Connection {
             return Err(refused("Claude Code", output));
         }
     }
-    Ok(Some(
-        "The Claude Code plugin is installed. Start a new session, let it make something on a branch, \
-         and say: \"I want to review this.\""
-            .to_string(),
-    ))
+    Ok(Some("The Claude Code plugin is installed.".to_string()))
 }
 
 /// Adds the MCP server to Codex, or finds that it is there already.
@@ -248,7 +257,7 @@ fn connect_codex(folder: &Path, program: &Path) -> Connection {
     if !output.status.success() {
         return Err(refused("Codex", output));
     }
-    Ok(Some(connected("Codex")))
+    Ok(Some("Codex is connected.".to_string()))
 }
 
 /// Adds the MCP server to Cursor, which is called Grok Build since November 2026.
@@ -289,12 +298,29 @@ fn connect_copilot(folder: &Path, program: &Path) -> Connection {
     add_to_file("Copilot CLI", &file, program)
 }
 
-/// What to do now with an agent that doesn't wake up by itself.
-fn connected(agent: &str) -> String {
-    format!(
-        "{agent} is connected. Start a new session, let it make something on a branch, and say: \"I want to review \
-         this.\" If it stops waiting for your comments, say: \"Check my review.\""
-    )
+/// Adds the MCP server to Antigravity CLI, which took the place of Gemini CLI for personal accounts in June 2026.
+/// `agy mcp add` isn't used: it writes the whole file again in another order, without the comments.
+fn connect_antigravity(program: &Path) -> Connection {
+    if !is_on_path("agy") {
+        return Ok(None);
+    }
+    let file = in_home(".gemini/config/mcp_config.json")?;
+    add_to_file("Antigravity CLI", &file, program)
+}
+
+/// Adds the MCP server to Gemini CLI, which goes on for companies and for paid keys.
+/// `gemini mcp add` isn't used: it gives the file another layout, and replaces a server that the user added.
+fn connect_gemini(program: &Path) -> Connection {
+    if !is_on_path("gemini") {
+        return Ok(None);
+    }
+    // This one is the folder above `.gemini`.
+    let own_home = std::env::var_os("GEMINI_CLI_HOME").filter(|folder| !folder.is_empty());
+    let file = match own_home {
+        Some(own_home) => Path::new(&own_home).join(".gemini/settings.json"),
+        None => in_home(".gemini/settings.json")?,
+    };
+    add_to_file("Gemini CLI", &file, program)
 }
 
 /// Adds the server to the `mcpServers` in the JSON file of an agent, or finds that it is there already.
@@ -349,7 +375,7 @@ fn add_to_file(agent: &str, file: &Path, program: &Path) -> Connection {
             let _ = fs::remove_file(&new);
             by_hand(error.to_string())
         })?;
-    Ok(Some(connected(agent)))
+    Ok(Some(format!("{agent} is connected.")))
 }
 
 /// The same JSON with our server as the first one. It is put in the text itself, so all the rest keeps its order and its

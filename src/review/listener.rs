@@ -176,20 +176,27 @@ fn is_claude(agent: &str) -> bool {
     agent.to_lowercase().starts_with("claude")
 }
 
-/// Turns a name like `claude-code` into "Claude Code".
+/// Turns a name like `gemini-cli-mcp-client` into "Gemini CLI". Words that don't say which agent it is are left out.
 fn readable(agent: &str) -> String {
     if agent.contains(|letter: char| letter.is_uppercase() || letter == ' ') {
         return agent.to_string();
     }
     let words: Vec<String> = agent
         .split(['-', '_'])
+        .filter(|word| !["client", "mcp", "nitling", "shell", "vscode"].contains(word))
         .filter_map(|word| {
             let mut letters = word.chars();
             let first = letters.next()?;
-            Some(first.to_uppercase().chain(letters).collect())
+            Some(match word {
+                "cli" => "CLI".to_string(),
+                _ => first.to_uppercase().chain(letters).collect(),
+            })
         })
         .collect();
-    words.join(" ")
+    match words.is_empty() {
+        true => agent.to_string(),
+        false => words.join(" "),
+    }
 }
 
 /// No name when the agent left the example text in the command.
@@ -293,10 +300,15 @@ mod tests {
         let codex = json!({ "name": "codex-mcp-client", "title": "Codex" });
         assert_eq!(agent(codex), "Codex");
         assert_eq!(agent(json!({ "name": "Cursor" })), "Cursor");
-        assert_eq!(agent(json!({ "name": "cursor-vscode" })), "Cursor Vscode");
+        assert_eq!(agent(json!({ "name": "cursor-vscode" })), "Cursor");
         let grok = json!({ "name": "grok-shell-nitling" });
-        assert_eq!(agent(grok), "Grok Shell Nitling");
-        assert_eq!(agent(json!({ "name": "copilot-cli" })), "Copilot Cli");
+        assert_eq!(agent(grok), "Grok");
+        assert_eq!(agent(json!({ "name": "copilot-cli" })), "Copilot CLI");
+        let antigravity = json!({ "name": "antigravity-client" });
+        assert_eq!(agent(antigravity), "Antigravity");
+        let gemini = json!({ "name": "gemini-cli-mcp-client" });
+        assert_eq!(agent(gemini), "Gemini CLI");
+        assert_eq!(agent(json!({ "name": "mcp-client" })), "mcp-client");
         assert_eq!(agent(json!(["no", "name"])), "");
         assert_eq!(cleaned("a\u{1b}[31m\nb\u{202e}c  d"), "a [31m bc d");
         let not_filled_in = Listener::default().called(Some(NAME_TO_FILL_IN));
